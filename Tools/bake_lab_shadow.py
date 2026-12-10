@@ -47,6 +47,8 @@ EXT = 8.0            # cm, each map reaches this far beyond the room box
 ATLAS = (4096, 4096)
 MARGIN, GAP = 8, 16  # pixels repeated around each map, space between maps (keeps the mipmaps apart)
 MESH = os.path.join(bake.OUT, "shell_mesh.npz")
+HELPERS = [i for i, (label, *_) in enumerate(bake.SOURCES) if label in ("Light_CeilingFill", "Light_Fill")]
+# indexes in bake.sources() of the two lights that are not lamps of the lab (see slot_light)
 # the slot above the wall panels (from the room model): panels 6 cm in front of the wall behind them, panel tops at
 # PANEL_TOP, ceiling tiles' faces at the room box's top, the slot's own ceiling at SLOT_TOP
 PANEL_TOP, SLOT_TOP, RECESS = 314.5, 319.7, 6.0
@@ -230,13 +232,19 @@ def through_gap(ps, pz, ws, wz, gap_far):
 
 
 def slot_light(points, normal, s_pos, z_pos, s_dir, gap_far, lights, samples, sphere):
-    """Visible share of the direct light at slot points (n,), and of light from all around (n,)."""
+    """Visible share of the direct light at slot points (n,), and of light from all around (n,).
+    Only the lab's own lamps (the strips and tubes) count as reaching into the slot (2026-12-10, D159). Light_CeilingFill
+    stands in for the light the ceiling gets bounced from the room; as a large uplight 20 cm under the ceiling it shone
+    through the gap almost fully, so the slot looked nearly as bright as the open ceiling. Light_Fill (Frank's face
+    light, from the wall opening) did the same near the front end of the side walls. With live lights the slot is dark.
+    Their share of the total stays in the denominator, so the slot keeps only what the lamps send through the gap."""
+    real = ~np.isin(samples[3], HELPERS)
     direct = np.ones(len(points))
     for start in range(0, len(points), 64):
         wgt, d = arriving(points[start:start + 64], normal, lights, samples)
         ok = through_gap(s_pos[start:start + 64, None], z_pos[start:start + 64, None], d @ s_dir, d[..., 2], gap_far)
         total = wgt.sum(axis=1)
-        direct[start:start + 64] = np.where(total > 1e-9, (wgt * ok).sum(axis=1) / np.maximum(total, 1e-9), 1.0)
+        direct[start:start + 64] = np.where(total > 1e-9, (wgt * ok * real[None]).sum(axis=1) / np.maximum(total, 1e-9), 1.0)
     cos = np.maximum(sphere @ normal, 0.0)
     ok = through_gap(s_pos[:, None], z_pos[:, None], (sphere @ s_dir)[None], sphere[None, :, 2], gap_far)
     return direct, (ok * cos[None]).sum(axis=1) / cos.sum()
