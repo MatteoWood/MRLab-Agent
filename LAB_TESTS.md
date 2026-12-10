@@ -36,6 +36,9 @@ Windows sound settings: the clip-on microphone as the default recording device, 
 5. Frame rate: while the node runs, in a Command Prompt in the project folder:
    `"C:\Program Files\Epic Games\UE_5.8\Engine\Binaries\ThirdParty\Python3\Win64\python.exe" Tools\node_fps.py`
    Note the numbers. Any crash: note the time (Q7).
+6. Two quick checks while the node runs (each lasts only until the node closes; run `node_console.py` with the same Python as `node_fps.py` above):
+   - Texture pool (Q43): look at Frank's face and hair from close up, then run `Tools\node_console.py "r.Streaming.PoolSize 4000"`, wait 10 s and look again. Sharper afterwards means the pool is too small.
+   - Depth of field (Q42): run `node_fps.py` for 20 s, then `Tools\node_console.py "r.DepthOfFieldQuality 0"`, 20 s more of `node_fps.py`. Note both frame rates and whether anything in the picture got sharper.
 
 ### 5. Talk to Frank (same nDisplay node)
 Wear the clip-on microphone. Check, and note anything wrong with its time:
@@ -50,7 +53,7 @@ Wear the clip-on microphone. Check, and note anything wrong with its time:
 - Stay silent 2 minutes, then talk again: he still answers.
 
 ### 6. A recording for Claude (microphone level, Q24)
-Whether Frank notices you talking over him depends on how loud his own voice is in your microphone. One recording lets Claude set that.
+Whether Frank notices you talking over him depends on how loud his own voice (from the speakers by the wall) is in your microphone. One recording lets Claude set that.
 1. Close the nDisplay node. In the editor's Outliner select `BP_Agent`; in its `LiveSession` component tick "Record Session" (category Tests), in its `Behavior` component tick "Trace Behavior".
 2. Play in the editor (not nDisplay). Talk for about 3 minutes from where a visitor stands: questions, let him finish some answers, talk over him twice, laugh once, stay silent 20 s once.
 3. Stop. Untick both boxes. Do not save the level (if asked when closing: Don't Save).
@@ -85,3 +88,4 @@ A test recording with pictures (GUIDE.md section 6), for replays on the laptop.
 - LED wall PC: `Saved\Logs\MRLabProject58.log` and `Node_0.log` (the latest ones), the recording from step 6, the version from step 1.
 - Tracking PC: today's folders in `TrackingPC\recordings\`, the hub Log.
 - Phone: slow motion videos, your notes.
+- Anything you changed on the LED wall PC: only the changed files, not the whole project (D139).

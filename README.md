@@ -404,11 +404,11 @@ TrackingPC/mrlab_camera_service.py
 Generic steps. A precise plan is written and agreed before each step starts (section 2). Step 9 is fixed as the last step. On 2026-11-05 lip sync was moved ahead of vision and split from the natural movements (D40).
 
 **Two deadlines (owner, 2026-12-10, D136).**
-- **Deadline 1** (date not set yet): Frank works completely on the lab wall. He stands, behaves naturally, talks with the visitor, follows them with head tracking and sees them through the frontal camera. Contains: the lab tests of Steps 4 to 7 and 9A to 9E; the rest of Step 8 (8A A5, vision in front of the wall; 8B, the hub's tracking into Unreal with its accuracy, delay and 3D effect); 9G speaking gestures, standing still; 9K the lab PC and the wall. Lab tests of 2026-12-10: `LAB_TESTS.md`.
+- **Deadline 1** (before Christmas 2026, D137): Frank works completely on the lab wall. He stands, behaves naturally, talks with the visitor, follows them with head tracking and sees them through the frontal camera. Contains: the lab tests of Steps 4 to 7 and 9A to 9E; the rest of Step 8 (8A A5, vision in front of the wall; 8B, the hub's tracking into Unreal with its accuracy, delay and 3D effect); 9G speaking gestures, standing still; 9K the lab PC and the wall. Lab tests of 2026-12-10: `LAB_TESTS.md`.
 - **Deadline 2** (2027): 9F body motion pipeline, 9H movements on request, 9I seeing more of the visitor, 9J walking.
 - 9G was planned on top of 9F (D91: gesture strokes procedural, postures and phrases from MotionBricks through the SOMA retarget). For deadline 1 its plan must make the gestures without the 9F pipeline; the plan says how, the owner approves it.
 - Tracking: the hub owns the cameras for vision (D55) and tracks with all 8 (D73), and Moverse holds the same cameras (Q30). With vision on, the wall's head tracking therefore comes from the hub.
-- Order proposed by Claude: lab tests (2026-12-10), fixes from them, 9G on the laptop, then 9K in the lab.
+- Order proposed by Claude, for two weeks: lab tests (2026-12-10); then the fixes they show and 9G (plan, then build) on the laptop side by side; 9K in the lab before Christmas. Not for deadline 1: session restarts (D138), engine updates on the lab PC (D146), side talk (D153).
 
 ### Step 1. Editor connection and version control: DONE
 - Result: Claude Code operates the editor through MCP, Python remote execution and files. The project is in Git with LFS on GitHub.
@@ -420,7 +420,7 @@ Generic steps. A precise plan is written and agreed before each step starts (sec
 ### Step 3. Lab PC setup and validation: DONE (2026-10-21 on the lab PC, in the repo since 2026-10-27)
 - Goal: the project runs on the lab rendering PC with nDisplay stereo on the wall and live Moverse tracking.
 - Result: head-tracked stereo 3D on the wall with live Moverse tracking, launched from the editor with nDisplay Launch (4.3, 4.4, 4.7). Verified by the owner.
-- Remaining: a regular way to get lab PC changes into the repo (Q19); Moverse plugin long term (Q20); decide on the engine shader dependency (Q21); eye offset fine-tuning (Q23); check the new lighting on the wall (Q28); Q7, Q8.
+- Remaining: check the new lighting and the baked room on the wall (Q28, Q41); Q7. Q8, Q19, Q20, Q21, Q23 answered 2026-12-10.
 
 ### Step 4. Conversation with gpt-live-1: DONE on the laptop (2026-10-27), lab PC test pending
 - Goal: the agent holds a spoken conversation with a user through OpenAI `gpt-live-1` (G1, G2).
@@ -477,24 +477,24 @@ Lab and display:
 - **Q5.** ANSWERED 2026-10-21: build from `MoversePlugin_UE5.8_v1.0.zip`, installed as a project plugin on the lab PC (D15).
 - **Q6.** ANSWERED 2026-10-21: MCP auto-start enabled on the lab PC (D18).
 - **Q7.** GPU crashes seen in the lab (4.3): cause unknown. Check whether they still happen in 5.8 (none in the 2026-10-21 runs).
-- **Q8.** Bring over the lab level's sky, sun and fog actors or not? The room is closed except for the wall opening and is lit by its ceiling strips (D51), which suggests not.
-- **Q20.** Moverse plugin long term: keep `"Optional": true` plus the `-EnablePlugins=MoversePlugin` flag (current; the editor needs the flag too for PIE tracking), or remove `"Optional"` and add the plugin to the repo so every machine has it (the laptop would build it from source or get the binaries)?
-- **Q21.** The 3D output depends on the lab's edit of the engine's nDisplay shader (3.1), which an engine update or "Verify" would undo, and which the laptop does not have. Keep relying on it, or move the checkerboard into the project (needs a C++ plugin, see Q9)?
+- **Q8.** ANSWERED 2026-12-10: no, the sky, sun and fog actors of the 5.7 level stay out (D151).
+- **Q20.** ANSWERED 2026-12-10: keep it as is: `"Optional": true`, outside Git, installed by hand, loaded with `-EnablePlugins=MoversePlugin` (D143). The hub's packets also go through it.
+- **Q21.** ANSWERED 2026-12-10: leave it as is: keep the lab's shader edit and the remap file untouched; no engine update or Verify on the lab PC before deadline 1 (D146).
 - **Q22.** ANSWERED 2026-11-05: not acceptable (the owner saw the room turn warmer far away and cooler close up). Real lights on the ceiling strips plus a fill, Lumen screen traces off, Lumen quality 2 (4.7, D51, D52). The agent silhouette on the back wall was not seen in the new captures; check on the wall.
 - **Q28.** New lighting on the wall (4.7): does the room stay the same colour while walking, are the fine textures calm, is the node frame rate fine, and does the 4000 K light match the real lab (warmer or cooler, brighter or darker)? Tuning: temperature and intensity of the `Lighting` actors, exposure in `PPV_Lab`.
-- **Q23.** Tracking fine-tuning: add the head-bone-to-eye offset (about 8 cm forward) and check for a small rotation between the tracking axes and the wall?
-- **Q27.** Since 2026-11-05 `NDC_Basic` runs without the output remap, like `NDC_BasicLED` (D49). How do the two eyes now reach the wall (processor setting, engine shader, something else)? Are `Config/nDisplay/StereoCheckerboardRemap.obj` and the engine shader edit still needed (affects Q21, D19)? Should the eye distance stay 6.4 cm (`NDC_Basic`) or become 6 cm (`NDC_BasicLED`)? `NDC_Basic` is locked (D54): any change that follows from this question needs the owner's explicit request.
+- **Q23.** ANSWERED 2026-12-10: closed for the hub: it already sends the middle of the eyes (`TrackingPC/hub/tracking.py`), so no offset; the rotation is checked with the hub's 3D view test (person 2 m in front of the middle of the wall). Moverse data stays uncorrected (D145).
+- **Q27.** ANSWERED 2026-12-10: not known what splits the two eyes now; 3D works, so everything stays as is (`NDC_Basic` locked, eye distance 6.4 cm, remap file and shader edit kept) (D146).
 - **Q41.** Baked walls and ceiling on the wall (4.7, D123): calm while walking (texture detail and joint lines, now with mipmaps and no sharpening), how much faster the node runs than before (measure with `Tools/node_fps.py` or a CSV profile, same views as before), and the look against the real lab? The view smoothing (D117) is also unchecked on the wall.
-- **Q42.** Depth of field costs a few milliseconds in the nDisplay node while the editor shows none (seen in a node profile by the OpenCode session, 2026-11-20; possibly per-viewport camera settings). Look into it, or leave it?
-- **Q43.** The node's texture streaming pool is 1000 MB: does it drop Frank's MetaHuman textures to lower resolutions (D120)? Check in the node and raise the pool if needed?
-- **Q44.** Lighting Frank with one luminous ceiling area instead of the 9 strips (as the bake does) would save a little more GPU time (13.9 against 15.3 ms in the OpenCode session's editor measure), but changes his look: softer side light, one broad catchlight in his eyes instead of nine lines, one soft floor shadow instead of a fan. A look decision for the owner (D120), with before/after pictures if wanted; not done.
+- **Q42.** ANSWERED 2026-12-10: look into it; if depth of field blurs the wall's picture, before/after pictures and the owner decides (D149, D120). Lab check: `LAB_TESTS.md` 4.6.
+- **Q43.** ANSWERED 2026-12-10: check in the node and raise the pool if Frank's textures are reduced (D148). Lab check: `LAB_TESTS.md` 4.6.
+- **Q44.** One luminous ceiling area instead of the 9 strips for Frank's light (13.9 against 15.3 ms in the editor; softer side light, one broad catchlight instead of nine lines, one soft floor shadow). Owner (2026-12-10, D150): wants before/after pictures of Frank, then decides. Open until then.
 
 Conversation:
 - **Q9.** ANSWERED 2026-10-27: C++, in the project plugin `MRLabLive` (D25).
 - **Q10.** ANSWERED 2026-10-27: Live API WebSocket from inside Unreal (WinHttp), microphone through `AudioCapture`, voice through a procedural sound wave (4.8, D25, D29).
 - **Q11.** ANSWERED 2026-10-27: `Saved/OpenAIKey.txt` on each machine (D26).
-- **Q24.** PARTLY ANSWERED 2026-11-18: the visitor wears a clip-on microphone (owner, D113). Still open: which speakers, and how loud Frank's voice is in that microphone (sets `interrupted.level`, 4.10).
-- **Q25.** Sessions end after 2 hours (or on network loss). Should the agent start a new session automatically, or on a trigger (for example when a visitor steps in front of the wall)?
+- **Q24.** PARTLY ANSWERED: the visitor wears a clip-on microphone (D113); Frank's voice comes from speakers by the wall (owner, 2026-12-10, D154). Still open: how loud his voice is in that microphone (sets `interrupted.level`, 4.10), from the lab recording (`LAB_TESTS.md` 6).
+- **Q25.** ANSWERED 2026-12-10: no automatic restart for now. Frank is switched on for a short demo and off afterwards; an interaction stays well under 2 hours (D138).
 
 Knowledge base:
 - **Q12.** ANSWERED 2026-10-27: all local knowledge files go into the session instructions, no retrieval step (D30). Alternatives for when the knowledge outgrows the instruction limit: OpenAI file search through Responses delegation (vector store; passing the store id through the Live API is not confirmed by the docs), or local keyword search with snippets injected through `session.thinking.append` (500 tokens each).
@@ -503,29 +503,29 @@ Knowledge base:
 
 Tracking and vision:
 - **Q15.** ANSWERED 2026-11-05: the head-tracked user, subject `Actor0` (D34).
-- **Q26.** Moverse plugin crash on the laptop when Play starts again in the same editor session while tracking data flows (4.4). Fix the plugin source (it is in `Plugins/MoversePlugin`, not in Git), ask Moverse, or keep working around it? Check whether the lab PC's build shows the same.
+- **Q26.** ANSWERED 2026-12-10: work around it (restart the editor before each test with tracking data flowing); nDisplay nodes are new processes and not affected (D144).
 - **Q16.** ANSWERED 2026-11-09: the frontal Moverse OAK-D Pro W PoE on top of the wall, connected to the tracking PC and read by our camera service there; Unreal gets text answers over the network (4.12, D55, D58).
 - **Q17.** ANSWERED 2026-11-09: from the camera image, through the local vision model (D56).
-- **Q29.** Partly answered 2026-11-09 (D63): our programs may change no file on the tracking PC outside their own folder. Open: may an AI agent ever work on the tracking PC itself (so far only the owner does, with the tools in `TrackingPC/`)? Does the Unreal PC's firewall let the camera service's UDP packets reach UnrealEditor.exe on the chosen port?
+- **Q29.** Partly answered: our programs change no file on the tracking PC outside their own folder (D63); no AI agent works on the tracking PC, the owner runs the tools and logs and recordings come back on USB (2026-12-10, D141). Open: does the Unreal PC's firewall let the hub's UDP packets reach UnrealEditor.exe (`LAB_TESTS.md` 9)?
 - **Q31.** ANSWERED 2026-11-09: built on the laptop with Qt for Python; Ollama and the model inside its folder, brought by USB; a first tracker included (D65 to D67).
-- **Q30.** Is Moverse still needed for anything once our service owns the cameras (other projects or demos on the same PC)? Can DepthAI open the frontal camera while Moverse runs (to be tested in the lab, A5)?
-- **Q32.** DepthAI says a NETWORK bootloader update is available for the cameras (installed 0.0.28, available 0.0.29, "recommended to improve device discoverability"). It writes to the cameras Moverse also uses. Update them or not?
-- **Q33.** If the tracking PC cannot run the pose model on 8 x 60 pictures a second (to be measured): accept fewer analysed pictures per camera (the combined position still updates whenever any camera has a new one), or convert the model once (Ultralytics with PyTorch, on the laptop) to take all 8 pictures in one run, brought by USB?
+- **Q30.** Partly answered 2026-12-10: Moverse is needed only for Frank; once the hub tracks well it is unused for this project (stays installed, D142). Open: can DepthAI open the frontal camera while Moverse runs (`LAB_TESTS.md` 7)?
+- **Q32.** ANSWERED 2026-12-10: no, the cameras keep bootloader 0.0.28; reconsider only if cameras stop being found (D140).
+- **Q33.** ANSWERED 2026-12-10: if the tracking PC cannot keep up, analyse fewer pictures per camera; no model conversion (D147).
 - **Q34.** ANSWERED 2026-11-10: no, camera 1 hangs at 314 cm (owner, tape); the calibrations put 1, 2, 5, 6 at about 320 and 3, 4, 7, 8 at about 308 (D80).
 
 Behaviour:
 - **Q18.** ANSWERED 2026-11-05: lip sync with Epic's MetaHuman real-time audio solver, after a video comparison with NVIDIA Audio2Face (D41, D43).
-- **Q35.** Step 9 idea: hold Frank's voice 350 ms instead of 120 ms at the start of a turn (only after the visitor has been silent), so the reading of his first words and his gesture preparation are ready before he is heard. Costs 230 ms more gap before each reply. Acceptable? 9A measured that the text of his answers arrives about 1.4 s before their sound (4.13), so the longer delay looks unnecessary; Claude suggests dropping the idea.
+- **Q35.** ANSWERED 2026-12-10: dropped, no extra delay before Frank's answers (D152).
 - **Q37.** ANSWERED 2026-11-17: 9B review (4.14) from the recipe sheets and the videos `Saved/BehaviorTest/video/strength_0.5_vs_1.0.mp4` and `mood_auto_vs_explicit.mp4`: expression strength 0.75 (D100); Frank's lip sync mood follows his words (D101). No recipe changes asked so far.
 - **Q38.** ANSWERED 2026-11-18: finish the word (D109).
 - **Q39.** ANSWERED 2026-11-18: remove the hold, no delay at all (D112).
 - **Q40.** ANSWERED 2026-11-18: fix it (D111).
-- **TODO (side talk, D135).** Notice when the visitor talks to someone else (a companion, the phone) and drop the listening nods and the lean-in meanwhile. Tried in 9E with the Decisions predicate `to_frank` (4.16): the first wording missed it completely, the reworded one caught the test lines, but the owner found the result not working; removed 2026-11-23. Revisit another time (other signals: a second tracked person, where the visitor faces, a name other than Frank's).
+- **TODO (side talk, D135).** Notice when the visitor talks to someone else (a companion, the phone) and drop the listening nods and the lean-in meanwhile. Tried in 9E with the Decisions predicate `to_frank` (4.16): the first wording missed it completely, the reworded one caught the test lines, but the owner found the result not working; removed 2026-11-23. Revisit another time (other signals: a second tracked person, where the visitor faces, a name other than Frank's). Deadline 2 (owner, 2026-12-10, D153).
 - **Q45.** ANSWERED 2026-11-23: keep the held listening sound, but only one: of several "mm" or "oh" sounds while the visitor speaks only the last is played (D128).
 - Q24 (echo) and Q25 (one session per visitor) also affect Step 9: echo decides how reliably Frank knows who is speaking; one session per visitor keeps the Decisions cost bounded and resets rapport.
 
 Process:
-- **Q19.** The lab PC can pull from GitHub but cannot push. How do changes made on the lab PC (assets, config, README updates) get back into the repo? Done once on 2026-10-27: the owner zipped the lab project and the laptop merged it (section 8). Done the same way again on 2026-11-05 (`MRLabAgent5Nov.zip`).
+- **Q19.** ANSWERED 2026-12-10: changes made on the lab PC come back as the changed files only (and logs) on the USB stick; Claude merges and pushes them from the laptop. No push credentials on the lab PC (D139).
 
 ## 7. Decisions log
 
@@ -609,6 +609,24 @@ Process:
 | D76 | 2026-11-10 | All cameras run at 60 fps, as with Moverse; only the description text and the main person's point leave the tracking PC, as often as possible. Each camera in its own helper process with the pose model; pictures compressed to JPEG on the camera. | Owner (60 fps, what is sent), Claude (helpers, JPEG) |
 | D77 | 2026-11-10 | The pose model file is loaded declared as ONNX opset 21 instead of 22 (in memory), so DirectML runs it on the graphics card (49 ms on the processor fallback before, 2.8 ms on the laptop after). | Claude |
 | D78 | 2026-11-10 | Tracking made steadier after the owner saw noise, jumps and extra people: each face point triangulated on its own, head between the eyes with learned stand-ins; a new person needs 8 updates, 3 cameras at once and must be inside the area the cameras surround; jumps held back. | Owner (what), Claude (how, tested on the owner's recording) |
+| D154 | 2026-12-10 | Frank's voice comes from speakers by the wall (Q24, partly). | Owner |
+| D153 | 2026-12-10 | Side talk (TODO, D135) moves to deadline 2. | Owner |
+| D152 | 2026-12-10 | Q35 dropped: no 350 ms voice hold at the start of Frank's turns (D112 stays: Frank is never slowed down). | Owner |
+| D151 | 2026-12-10 | Q8: the sky, sun and fog actors of the 5.7 lab level are not brought over. | Owner |
+| D150 | 2026-12-10 | Q44: before/after pictures of Frank lit by one ceiling area instead of the 9 strips; the owner decides from them (D120). | Owner |
+| D149 | 2026-12-10 | Q42: find where the nDisplay node's depth of field cost comes from; if it blurs the wall's picture, before/after pictures, the owner decides (D120). | Owner |
+| D148 | 2026-12-10 | Q43: check the node's texture streaming pool in the lab and raise it if Frank's textures are reduced (D120). | Owner |
+| D147 | 2026-12-10 | Q33: if the tracking PC cannot run the pose model on 8 x 60 pictures a second, the hub analyses fewer pictures per camera; no batch model. | Owner |
+| D146 | 2026-12-10 | Q21, Q27: how the two eyes reach the wall since D49 is not known; 3D works, so it stays as is: `NDC_Basic` locked (D54), eye distance 6.4 cm, the remap file and the lab's engine shader edit kept, no engine update or Verify on the lab PC before deadline 1. | Owner |
+| D145 | 2026-12-10 | Q23 closed for the hub: it sends the middle of the eyes, so no head-to-eye offset; the rotation is checked with the hub's 3D view test. Moverse data stays uncorrected. | Owner |
+| D144 | 2026-12-10 | Q26: the Moverse plugin crash on a second Play is worked around (editor restart before tests with tracking data); no plugin fix. | Owner |
+| D143 | 2026-12-10 | Q20: the Moverse Unreal plugin stays as is (optional, outside Git, installed by hand, `-EnablePlugins=MoversePlugin`). | Owner |
+| D142 | 2026-12-10 | Q30: Moverse is needed only for Frank; once the hub tracks well, it is unused for this project (stays installed). | Owner |
+| D141 | 2026-12-10 | Q29: no AI agent works on the tracking PC; the owner runs the tools there, logs and recordings come back on USB. | Owner |
+| D140 | 2026-12-10 | Q32: no bootloader update on the OAK cameras (stay at 0.0.28). | Owner |
+| D139 | 2026-12-10 | Q19: changes made on the lab PC come back as the changed files only (and logs) on USB; Claude merges and pushes them from the laptop. | Owner |
+| D138 | 2026-12-10 | Q25: no automatic session restart for now; Frank is switched on for a short demo and off afterwards, well under the 2 hour session limit. | Owner |
+| D137 | 2026-12-10 | Deadline 1 is before Christmas 2026. | Owner |
 | D136 | 2026-12-10 | Two deadlines. Deadline 1: Frank working completely on the lab wall, standing, behaving naturally, talking with the visitor, with head tracking and vision: the rest of Step 8, 9G speaking gestures (standing still, important), 9K, and the lab tests of Steps 4 to 7 and 9A to 9E. Deadline 2 (2027): 9F, 9H, 9I, 9J (walking and more movements). | Owner |
 | D135 | 2026-11-23 | Side talk removed (not working); kept as a TODO for another time (section 6). The visitor's laugh (smile back) stays. | Owner |
 | D134 | 2026-11-23 | Frank's persona: more positive (a funny technician, only mildly grumpy and a bit cynical, no complaining), and he knows what he is and can do: alive, a person with a body living inside the LED wall of the MR Lab, never "no body", never an AI, program, avatar or recording; no movements on request for now, declined in character, never pretended. The Decisions judge's description of him follows. | Owner (what), Claude (wording) |
@@ -671,6 +689,15 @@ Process:
 ## 8. Work log
 
 Newest first. One entry per work session: what was done, what was verified, what is left.
+
+### 2026-12-10 (Claude Code, laptop): two deadlines, lab test list, open questions answered
+Done:
+- Owner: the roadmap is split in two deadlines (D136). Deadline 1, before Christmas 2026 (D137): Frank working completely on the lab wall, standing, behaving naturally, talking with the visitor, with head tracking and vision: the rest of Step 8, 9G speaking gestures (standing still), 9K, and the lab tests of everything built on the laptop. Deadline 2 (2027): 9F, 9H, 9I, 9J, side talk (D153). Section 5 updated.
+- `LAB_TESTS.md`: the owner's lab tests for the afternoon, in order (LED wall PC update, files, editor, Frank on the wall with Moverse, conversation, a recording for the microphone level, then the hub: Q30, calibration, tracking into Unreal, delay, vision; what to bring back).
+- Owner answered the open questions one by one: Q8, Q19, Q20, Q21, Q23, Q25, Q26, Q27, Q32, Q33, Q35, Q42, Q43 answered; Q24, Q29, Q30 partly; Q44 wants pictures (D137 to D154, section 6).
+Verified: nothing run; documents only. The hub sends the middle of the eyes (read in `TrackingPC/hub/tracking.py`, for Q23); the plugin opens the Windows default microphone (read in `MRLabLiveSession.cpp`, for `LAB_TESTS.md` 2).
+Not verified: `LAB_TESTS.md` on the lab PCs. `reset_frank.py` not run: the editor was closed all session and Frank was not touched.
+Left: the owner's lab results; then the fixes they show and the 9G plan (gestures without the 9F pipeline, D136); Q44 pictures; Q42 and Q43 from the lab numbers. Uncommitted `Content/Assets/Materials/M_FloorSide.uasset` in the laptop copy (not from this session, not in the README): to be checked.
 
 ### 2026-11-23 (Claude Code, laptop): side talk removed; Frank more positive and aware of his body
 Done:
