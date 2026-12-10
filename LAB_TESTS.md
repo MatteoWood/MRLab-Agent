@@ -37,7 +37,8 @@ Bring: clip-on microphone, 3D glasses, phone (slow motion video), USB stick, che
 2. Does the view on the wall move with you (hub tracking into Unreal, never tested)?
    - No: note it and go on with 3 to 7 (the view stays fixed). At the end, try GUIDE.md section 7 (`Tools\udp_listen.py` on the LED wall PC, Unreal closed) and note what it prints.
    - Yes: 3D while walking and while standing still: does the view follow, glide or judder, lag (view smoothing, D117)?
-3. The room: same colour near and far, walls and ceiling calm while you walk (no shimmer on textures or joint lines), the light against the real lab: warmer or cooler, brighter or darker (Q28, Q41).
+3. Skirting boards (fixed 2026-12-10, D157; needs the update of step 1 after that time): the virtual side skirting boards continue the real ones at the same height (7 cm), close to the wall and from 3 m away, also when you crouch; the virtual floor does not rise towards the back.
+   The room: same colour near and far, walls and ceiling calm while you walk (no shimmer on textures or joint lines), the light against the real lab: warmer or cooler, brighter or darker (Q28, Q41).
 4. Frank: standing with his idle (arms down, not spread), skin and hair sharp when you walk close (Q43), his size and place look right.
 5. Frame rate: while the node runs, in a Command Prompt in the project folder:
    `"C:\Program Files\Epic Games\UE_5.8\Engine\Binaries\ThirdParty\Python3\Win64\python.exe" Tools\node_fps.py`
