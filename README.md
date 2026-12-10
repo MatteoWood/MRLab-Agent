@@ -698,7 +698,7 @@ Done:
 - Owner answered the open questions one by one: Q8, Q19, Q20, Q21, Q23, Q25, Q26, Q27, Q32, Q33, Q35, Q42, Q43 answered; Q24, Q29, Q30 partly; Q44 wants pictures (D137 to D154, section 6).
 Verified: nothing run; documents only. The hub sends the middle of the eyes (read in `TrackingPC/hub/tracking.py`, for Q23); the plugin opens the Windows default microphone (read in `MRLabLiveSession.cpp`, for `LAB_TESTS.md` 2).
 Not verified: `LAB_TESTS.md` on the lab PCs. `reset_frank.py` not run: the editor was closed all session and Frank was not touched.
-Left: the owner's lab results; then the fixes they show and the 9G plan (gestures without the 9F pipeline, D136); Q44 pictures; Q42 and Q43 from the lab numbers. Uncommitted `Content/Assets/Materials/M_FloorSide.uasset` in the laptop copy (not from this session, not in the README): to be checked.
+Left: the owner's lab results; then the fixes they show and the 9F + 9G plan (9F moved to deadline 1, deadline 2026-12-17, D155; plan written, awaiting the owner's approval); Q44 pictures; Q42 and Q43 from the lab numbers. Uncommitted `Content/Assets/Materials/M_FloorSide.uasset` in the laptop copy (not from this session, not in the README): to be checked.
 
 ### 2026-11-23 (Claude Code, laptop): side talk removed; Frank more positive and aware of his body
 Done:
