@@ -47,6 +47,18 @@ namespace
 	constexpr int32 CatchUpLevelSamples = LiveSampleRate * 2 / 10;
 	constexpr int32 SilenceFrame = LiveSampleRate / 100; // 10 ms
 	constexpr int32 SilenceKeptFrames = 10; // the first 100 ms of a silence never change
+	// Reserve (owner, 2026-12-11): the stream stops for about 0.26 s every 10 to 25 s (lab 2026-12-10, gpt-live-1 alike)
+	// and his voice broke wherever less was waiting; with 0.4 s waiting it played through (laptop, 2026-12-11). Inside an
+	// answer ReserveSamples wait: a pause inside his speech is made up to ReservePauseMax longer until they do, so his
+	// first word comes as before. The catch-up keeps them (drops silence only above ReserveHighSamples); exact silence
+	// longer than AnswerGapFrames is between answers, where it goes back to CatchUpLevelSamples for the next answer.
+	constexpr int32 ReserveSamples = LiveSampleRate * 4 / 10;
+	constexpr int32 ReserveHighSamples = LiveSampleRate / 2;
+	constexpr int32 ReservePauseMax = LiveSampleRate / 5;
+	constexpr int32 PauseMinFrames = 5; // 50 ms without voice: a pause, where added silence is not heard as a break
+	constexpr int32 AnswerGapFrames = 50;
+	// The wave ran dry less than this after his newest voice: the stream paused inside an answer (no lip sync delay added).
+	constexpr int32 InAnswerSamples = LiveSampleRate;
 	// Stopping at a word end (D113): a word ends at 30 ms of quiet (below 0.2 of the loudest 10 ms since the cut, at
 	// least below RMS 0.006); he says at most 0.5 s more. If the model talks on 4 s after the cut, he plays on from
 	// its next word end.
@@ -1015,16 +1027,22 @@ void UMRLabLiveSession::ReleaseVoice()
 		return; // the visitor speaks: his voice waits (D126)
 	}
 	// Catching up (D111, D112). The stream runs in real time: audio that piles up during a stall or a hitch (it comes
-	// as a burst afterwards) would keep him late for the rest of the session. When more than CatchUpHighSamples would
+	// as a burst afterwards) would keep him late for the rest of the session. When more than the high mark would
 	// wait in the wave, the stream's exact silence (zeros, in 10 ms frames, after the first 100 ms of a silence, so
-	// the short zero runs inside speech never change) is dropped down to CatchUpLevelSamples. Nothing else waits.
+	// the short zero runs inside speech never change) is dropped down to the level: CatchUpLevelSamples between
+	// answers, ReserveSamples inside one. Nothing else waits.
 	const int32 Count = PendingVoice.Num();
 	const int32 Queued = VoiceWave->Waiting();
-	int32 Drop = Queued + Count > CatchUpHighSamples ? Queued + Count - CatchUpLevelSamples : 0;
+	const bool bBetweenAnswers = SilentFrames > AnswerGapFrames;
+	const int32 High = bBetweenAnswers ? CatchUpHighSamples : ReserveHighSamples;
+	const int32 Level = bBetweenAnswers ? CatchUpLevelSamples : ReserveSamples;
+	int32 Drop = Queued + Count > High ? Queued + Count - Level : 0;
 	const bool bDropping = Drop > 0;
+	int32 Waiting = Queued + Count; // what waits in the wave after this release
 	TArray<int16> Kept;
-	Kept.Reserve(Count);
-	int64 AnchorShift = 0; // silence dropped before the start of his current utterance
+	Kept.Reserve(Count + ReservePauseMax);
+	int64 AnchorShift = 0; // silence dropped (positive) or added (negative) before the start of his current utterance
+	int32 LastVoicedKept = INDEX_NONE;
 	for (int32 Frame = 0; Frame < Count; Frame += SilenceFrame)
 	{
 		const int32 N = FMath::Min(SilenceFrame, Count - Frame);
@@ -1037,11 +1055,33 @@ void UMRLabLiveSession::ReleaseVoice()
 		if (SilentFrames > SilenceKeptFrames && Drop >= N)
 		{
 			Drop -= N;
+			Waiting -= N;
 			DroppedSilence += N;
 			AnchorShift += VoiceQueued + Frame < AgentAnchorSample ? N : 0;
 			continue;
 		}
 		Kept.Append(PendingVoice.GetData() + Frame, N);
+		const bool bQuiet = bZero || PcmRms(PendingVoice.GetData() + Frame, N) < VoiceRms;
+		QuietFrames = bQuiet ? QuietFrames + 1 : 0;
+		if (!bQuiet)
+		{
+			LastVoicedKept = Kept.Num();
+			bPauseLengthened = false;
+		}
+		else if (QuietFrames == PauseMinFrames && !bPauseLengthened && Waiting < ReserveSamples)
+		{
+			// A pause after his voice with less than the reserve waiting: it gets longer by what is missing.
+			const int32 Add = FMath::Min(ReserveSamples - Waiting, ReservePauseMax) / SilenceFrame * SilenceFrame;
+			bPauseLengthened = true;
+			if (Add > 0)
+			{
+				AnchorShift -= VoiceQueued + Frame + N <= AgentAnchorSample ? Add : 0;
+				Kept.AddZeroed(Add);
+				Waiting += Add;
+				UE_LOG(LogMRLabLive, Log, TEXT("Voice reserve: a pause made %.2f s longer (%.2f s waiting)"), Add / float(LiveSampleRate),
+					Waiting / float(LiveSampleRate));
+			}
+		}
 	}
 	AgentAnchorSample -= AnchorShift;
 	if (!bDropping && DroppedSilence > 0)
@@ -1055,6 +1095,10 @@ void UMRLabLiveSession::ReleaseVoice()
 	if (Kept.Num() > 0)
 	{
 		EnqueueVoice(Kept.GetData(), Kept.Num());
+		if (LastVoicedKept != INDEX_NONE)
+		{
+			LastVoicedSample = VoiceQueued - (Kept.Num() - LastVoicedKept);
+		}
 	}
 	PendingVoice.Reset();
 }
@@ -1062,10 +1106,15 @@ void UMRLabLiveSession::ReleaseVoice()
 void UMRLabLiveSession::EnqueueVoice(const int16* Samples, int32 NumSamples)
 {
 	TArray<int16> Pcm;
-	const bool bDry = VoiceWave->Waiting() == 0;
+	const int64 DrySamples = VoiceWave->TakeDrySamples();
+	// Start of the stream, or the voice ran dry: hold it back by the lip sync delay. Not when it ran dry briefly right
+	// after his voice (the stream paused inside an answer): then it plays on at once, the delay made each such break
+	// 120 ms longer (lab, 2026-12-10). After a hold (the visitor spoke) the dry spell is longer and the delay stays.
+	const bool bStreamPause = LastVoicedSample >= 0 && VoiceQueued - LastVoicedSample < InAnswerSamples
+		&& DrySamples < InAnswerSamples / 2;
+	const bool bDry = VoiceWave->Waiting() == 0 && !bStreamPause;
 	if (bDry)
 	{
-		// Start of the stream, or the voice ran dry: hold it back again by the lip sync delay.
 		Pcm.AddZeroed(VoiceDelaySamples);
 	}
 	if (bDry && AgentAnchorSample >= VoiceQueued)
@@ -1074,7 +1123,7 @@ void UMRLabLiveSession::EnqueueVoice(const int16* Samples, int32 NumSamples)
 	}
 	Pcm.Append(Samples, NumSamples);
 	// Silence heard since the previous voice: the wave ran dry, and the part silenced after a word end (D113).
-	const int64 HeardSilence = VoiceWave->TakeDrySamples() + SilencedSamples;
+	const int64 HeardSilence = DrySamples + SilencedSamples;
 	SilencedSamples = 0;
 	VoiceWave->Add(Pcm.GetData(), Pcm.Num());
 	VoiceQueued += Pcm.Num();
@@ -1859,6 +1908,9 @@ void UMRLabLiveSession::Shutdown(const FString& Reason)
 	SilencedSamples = 0;
 	bMuteHeld = false;
 	SilentFrames = 0;
+	QuietFrames = 0;
+	bPauseLengthened = true;
+	LastVoicedSample = -1;
 	bTestInput = false;
 	TestPcm.Reset();
 	if (DecisionCount > 0)

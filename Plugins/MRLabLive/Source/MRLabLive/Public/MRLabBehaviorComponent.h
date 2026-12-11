@@ -206,6 +206,9 @@ private:
 	float HeadBackDegrees = 6.f;
 	float InterruptInto = 0.3f;
 	float InterruptLevel = 0.05f;
+	// While his voice is not heard nothing of it can be in the microphone: the visitor counts from this lower level
+	// (lab, 2026-12-10: the clip-on microphone peaked at 0.02 for the visitor and up to 0.021 for Frank's own voice).
+	float HoldLevel = 0.05f;
 	float InterruptMinSpeech = 0.1f;
 	float InterruptQuietGap = 0.3f;
 	float FinishedWithin = 1.5f;
@@ -213,7 +216,7 @@ private:
 	double LastLoud = -1e9;
 	double HandledOnset = -1.0;     // the loud stretch already judged
 	// Silent while the visitor speaks (owner, D126): his voice that has not started waits until the clip-on microphone
-	// has been below InterruptLevel for HoldResume s.
+	// has been below HoldLevel for HoldResume s.
 	float HoldResume = 0.7f;
 	bool bHoldingVoice = false;
 	float InterruptCooldown = 5.f;

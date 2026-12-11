@@ -248,6 +248,7 @@ bool UMRLabBehaviorComponent::LoadSettings()
 		ListenAfter = NumberOr(*Object, TEXT("then_after"), ListenAfter);
 		InterruptInto = NumberOr(*Object, TEXT("into"), InterruptInto);
 		InterruptLevel = NumberOr(*Object, TEXT("level"), InterruptLevel);
+		HoldLevel = NumberOr(*Object, TEXT("hold_level"), InterruptLevel);
 		InterruptMinSpeech = NumberOr(*Object, TEXT("min_speech"), InterruptMinSpeech);
 		InterruptQuietGap = NumberOr(*Object, TEXT("quiet_gap"), InterruptQuietGap);
 		FinishedWithin = NumberOr(*Object, TEXT("finished_within"), FinishedWithin);
@@ -798,7 +799,9 @@ void UMRLabBehaviorComponent::UpdateEyes(float DeltaTime, float Speaking)
 	// then his listening face.
 	const float Level = Live ? Live->VisitorLevel : 0.f;
 	const bool bFrankHeard = Turns.bFrankVoice || Now - Turns.FrankLastVoice < Turns.PhrasePauseSeconds;
-	if (Level >= InterruptLevel)
+	// While he is heard the microphone also carries his voice (InterruptLevel sits above it); while he is not, the
+	// lower HoldLevel catches the visitor's quieter words (owner, 2026-12-11).
+	if (Level >= (bFrankHeard ? InterruptLevel : HoldLevel))
 	{
 		LoudSince = LoudSince < 0.0 ? Now : LoudSince;
 		LastLoud = Now;

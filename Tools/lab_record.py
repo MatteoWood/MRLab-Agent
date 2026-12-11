@@ -11,6 +11,12 @@ trace, a CSV profile, Frank's behaviour trace (voice waiting in his buffer, held
 construction script does not run again) and every audio underrun in the log.
 Enter marks a problem (optional letter first: a voice, f freeze/jump, l lag; text after it is a note). q + Enter stops,
 also after 15 min. Everything ends up in Saved/LabRecord/<date_time>/.
+
+    ... Tools\lab_record.py --perf
+Frame rate test instead (no administrator needed): in the running node each rendering setting of PERF_STEPS in turn
+for 20 s, then a screenshot, then back to its value (nothing is saved). The trace gives the graphics card's time per
+setting (analysed on the laptop); the window prints the frame rate per setting. GPU use per program (editor, TightVNC)
+is logged throughout.
 """
 import ctypes
 import json
@@ -20,6 +26,7 @@ import shutil
 import socket
 import struct
 import subprocess
+import sys
 import threading
 import time
 from datetime import datetime, timezone
@@ -36,7 +43,8 @@ ECHO = re.compile(r"Trace|Csv|bTraceBehavior|Behaviour trace|Unrecognized|LogAud
 COUNTERS = [r"\Processor Information(_Total)\% Processor Time",
             r"\Processor Information(_Total)\% Processor Performance",
             r"\Memory\Available MBytes",
-            r"\Process(*)\% Processor Time"]
+            r"\Process(*)\% Processor Time",
+            r"\GPU Engine(*)\Utilization Percentage"]  # per process (pid in the name, see processes.csv)
 GPU_FIELDS = ("timestamp,utilization.gpu,clocks.gr,clocks.mem,memory.used,memory.total,power.draw,temperature.gpu,"
               "pstate,clocks_event_reasons.active")
 INTRO = """
@@ -54,6 +62,35 @@ At every problem press Enter at once. A letter before Enter is optional: a = voi
 and text after the letter is a note ("a stutter mid word" + Enter).
 q + Enter stops (do it before closing the node). Auto stop after {max} min.
 """
+PERF_INTRO = """
+MRLab frame rate test. Output: {out}
+
+  1. Hub: tracking on. Stand still about 2 m in front of Frank, in the middle, and stay there (the pictures
+     must show the same view). Do not talk to him. Editor and TightVNC as you normally have them.
+  2. Now nDisplay Launch (NDC_Basic, Node_0). The test starts by itself 10 s after the node shows frames and
+     takes about 5 minutes; the window says which setting runs. Ctrl+C stops it early.
+"""
+# (name, console commands): each step alone, from the node's own settings, for PERF_SETTLE + PERF_MEASURE s.
+# The biggest costs on the graphics card in the lab (2026-12-10 trace): Lumen screen probes 3.8 ms, TSR 3.1 ms,
+# Lumen lighting, contrast adaptive shading (VRS) 0.55 ms, virtual shadow maps 1.1 ms, depth of field.
+PERF_STEPS = [
+    ("baseline", []),
+    ("tsr_history_100", ["r.TSR.History.ScreenPercentage 100"]),
+    ("taa", ["r.AntiAliasingMethod 2"]),
+    ("lumen_probes_32", ["r.Lumen.ScreenProbeGather.DownsampleFactor 32"]),
+    ("lumen_octahedron_6", ["r.Lumen.ScreenProbeGather.TracingOctahedronResolution 6"]),
+    ("vrs_off", ["r.VRS.Enable 0"]),
+    ("vsm_bias_1", ["r.Shadow.Virtual.ResolutionLodBiasDirectional 1"]),
+    ("dof_off", ["r.DepthOfFieldQuality 0"]),
+    ("screen_90", ["r.ScreenPercentage 90"]),
+    ("lumen_gi_off", ["r.DynamicGlobalIlluminationMethod 0"]),
+    ("combined", ["r.TSR.History.ScreenPercentage 100", "r.Lumen.ScreenProbeGather.DownsampleFactor 32",
+                  "r.VRS.Enable 0", "r.DepthOfFieldQuality 0"]),
+    ("baseline_end", []),
+]
+PERF_SETTLE = 4    # s for temporal effects (TSR, Lumen) to settle after a change
+PERF_MEASURE = 16  # s measured
+VALUE = re.compile(r"^\[[^\]]*\]\[[^\]]*\](\S+) = \"([^\"]*)\"")  # the node's answer to a bare console variable
 
 
 def node(command):
@@ -159,16 +196,81 @@ def clock(seconds):
     return datetime.fromtimestamp(seconds).strftime("%H:%M:%S.%f")[:-3]
 
 
+def perf_sweep(out, log, trace_name):
+    """Runs PERF_STEPS in the node: settings read first, each step applied, measured, pictured and undone."""
+    for command in ["CsvProfile Start", "Trace.Stop", f"Trace.File {trace_name} default,counters",
+                    "Trace.Bookmark PerfStart"]:
+        node(command)
+        time.sleep(0.3)
+    names = sorted({command.split()[0] for _, commands in PERF_STEPS for command in commands})
+    for name in names:
+        node(name)  # a bare name: the node logs its value
+        time.sleep(0.2)
+    time.sleep(2)
+    values = {}
+    for line in log.read():
+        match = VALUE.match(line)
+        if match and match.group(1) in names:
+            values[match.group(1)] = match.group(2)
+    print("Settings before the test: " + ", ".join(f"{name}={values.get(name, '?')}" for name in names))
+    with open(out / "perf_steps.csv", "w", encoding="utf-8") as steps:
+        steps.write("step,start_unix,end_unix,frames_per_s,median_frame_ms,p90_frame_ms,commands\n")
+        for number, (step, commands) in enumerate(PERF_STEPS, 1):
+            print(f"[{number}/{len(PERF_STEPS)}] {step} {' '.join(commands)} ...", end="", flush=True)
+            for command in commands:
+                node(command)
+                time.sleep(0.1)
+            time.sleep(PERF_SETTLE)
+            node(f"Trace.Bookmark Perf_{step}")
+            begin = time.time()
+            time.sleep(PERF_MEASURE)
+            end = time.time()
+            node("shot")
+            log.read()
+            frames = sorted(t for t in log.frames if begin <= t <= end)
+            times = sorted((b - a) * 1000 for a, b in zip(frames, frames[1:]))
+            rate = len(frames) / (end - begin)
+            median = times[len(times) // 2] if times else 0.0
+            p90 = times[int(len(times) * 0.9)] if times else 0.0
+            steps.write(f"{step},{begin:.3f},{end:.3f},{rate:.1f},{median:.1f},{p90:.1f},\"{'; '.join(commands)}\"\n")
+            steps.flush()
+            print(f" {rate:.1f} frames/s (frame median {median:.1f} ms, p90 {p90:.1f} ms)")
+            time.sleep(1)  # the screenshot is taken with this step's setting
+            for command in commands:
+                name = command.split()[0]
+                if name in values:
+                    node(f"{name} {values[name]}")
+                else:
+                    print(f"  ! {name}: its value before the test is unknown, it stays changed until the node closes")
+                time.sleep(0.1)
+
+
+def start_system_log(out):
+    """CPU and GPU use per program from now on (typeperf expands Process(*) once, at its start)."""
+    try:
+        result = subprocess.run(["tasklist", "/fo", "csv"], capture_output=True, text=True, errors="replace", timeout=30)
+        (out / "processes.csv").write_text(result.stdout, encoding="utf-8")
+    except (OSError, subprocess.TimeoutExpired) as error:
+        print(f"  ! tasklist: {error}")
+    program = start_program(["typeperf", *COUNTERS, "-si", "1", "-o", str(out / "system.csv"), "-f", "CSV", "-y"],
+                            "typeperf")
+    time.sleep(2)
+    if program and program.poll() is not None:
+        print(f"  ! typeperf stopped at once (exit {program.returncode}).")
+    return program
+
+
 def main():
+    perf = "--perf" in sys.argv[1:]
     start = time.time()
     stamp = datetime.now().strftime("%Y-%m-%d_%H-%M-%S")
     out = SAVED / "LabRecord" / stamp
     out.mkdir(parents=True, exist_ok=True)
     trace_name = f"LabRecord_{stamp}.utrace"
     admin = ctypes.windll.shell32.IsUserAnAdmin() != 0
-    print(INTRO.format(out=out, max=MAX_MINUTES))
+    print(PERF_INTRO.format(out=out) if perf else INTRO.format(out=out, max=MAX_MINUTES))
     print(f"Free disk space: {shutil.disk_usage(SAVED).free / 1e9:.1f} GB")
-    if not admin:
+    if not admin and not perf:
         print("NOT an administrator Command Prompt: the packet capture (tracking and voice timing) is skipped.\n"
               "To include it: q + Enter, open Command Prompt with 'Run as administrator', start again.")
 
@@ -183,7 +285,7 @@ def main():
                 info.write(f"\n=== {' '.join(args)}\n{error}\n")
 
     capture = False
-    if admin:
+    if admin and not perf:
         run(["pktmon", "stop"], quiet=True)
         run(["pktmon", "filter", "remove"], quiet=True)
         capture = (run(["pktmon", "filter", "add", "HubTracking", "-t", "UDP", "-p", "54321"])
@@ -193,16 +295,7 @@ def main():
         print("Packet capture running." if capture else "  ! Packet capture not running.")
     gpu_done = threading.Event()
     threading.Thread(target=gpu_log, args=(out / "gpu.csv", gpu_done), daemon=True).start()
-    programs = {
-        "typeperf": start_program(["typeperf", *COUNTERS, "-si", "1", "-o", str(out / "system.csv"), "-f", "CSV",
-                                   "-y"], "typeperf"),
-    }
-    time.sleep(3)
-    for name, program in programs.items():
-        if program and program.poll() is not None:
-            print(f"  ! {name} stopped at once (exit {program.returncode}).")
-        elif program:
-            print(f"{name} running.")
+    programs = {}  # typeperf, started with the node so that its process is in the per-program columns
 
     log = NodeLog(start)
     marks = open(out / "marks.csv", "w", encoding="utf-8")
@@ -223,6 +316,11 @@ def main():
 
             if recording_at is None and log.frames:
                 if now - log.frames[0] >= 10:
+                    programs["typeperf"] = start_system_log(out)
+                    if perf:
+                        recording_at = time.time()
+                        perf_sweep(out, log, trace_name)
+                        break
                     commands = ["log LogAudioMixerDebug Log", "au.MinLogTimeBetweenUnderrunWarnings 0",
                                 "au.LogRenderTimes 1", "SETNOPEC MRLabBehaviorComponent bTraceBehavior True",
                                 "r.GPUCsvStatsEnabled 1", "CsvProfile Start", "Trace.Stop",
@@ -353,10 +451,13 @@ def collect(out, start, trace_name, recorded):
     time.sleep(1)
     if NODE_LOG.exists():
         shutil.copy2(NODE_LOG, out / "Node_0.log")
+    for path in (SAVED / "Screenshots").rglob("*.png") if (SAVED / "Screenshots").exists() else []:
+        if path.stat().st_mtime >= start:
+            shutil.copy2(path, out / path.name)
     behaviour = [p for p in (SAVED / "Recordings").glob("*-behavior.jsonl") if p.stat().st_mtime >= start]
     for path in behaviour:
         shutil.copy2(path, out / path.name)
-    if recorded and not behaviour:
+    if recorded and not behaviour and not (out / "perf_steps.csv").exists():
         print("  ! no behaviour trace found (Frank's voice buffer level is missing)")
     total = sum(p.stat().st_size for p in out.iterdir() if p.is_file())
     print(f"\nDone. Folder: {out}  ({total / 1e6:.0f} MB)")

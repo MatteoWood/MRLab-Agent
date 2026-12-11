@@ -272,6 +272,9 @@ private:
 	bool bVoiceHeld = false;    // HoldVoice: the visitor speaks
 	int64 DroppedSilence = 0; // samples of silence dropped to catch up (D111), logged when done
 	int32 SilentFrames = 0;   // consecutive 10 ms frames of exact silence in the released voice
+	int32 QuietFrames = 0;    // consecutive 10 ms frames without voice (a pause) in the released voice
+	bool bPauseLengthened = true; // the current pause already took its part of the reserve (true until voice comes)
+	int64 LastVoicedSample = -1;  // voice sample just after the newest 10 ms with voice queued into the wave
 	int32 LastAgentEndMs = -1; // end_ms of Frank's newest transcript fragment
 	// Stopping at a word end (D113): Finishing plays on until the word ends, Dropping leaves out the rest of the answer.
 	enum class EVoiceCut : uint8 { None, Finishing, Dropping };

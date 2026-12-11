@@ -8,6 +8,19 @@ Write down what you see at each check (a phone note is fine, with the time), and
 
 Bring: clip-on microphone, 3D glasses, phone (slow motion video), USB stick, checkerboard, tape measure.
 
+## Visit 2026-12-15: check the fixes of 2026-12-11, then measure the frame rate
+What changed since 2026-12-10 (README section 8): the hub no longer stops sending for 50-70 ms every second; Frank keeps 0.4 s of his voice in reserve so the stream's short pauses do not break it; he stays silent from a quieter level of your voice (the clip-on microphone at its Windows level of 2026-12-10, about 60 %); the Record tracking data button turns red.
+1. Before the lab (owner, on OpenAI's site): give the lab API key the same permissions as the laptop's key. On 2026-12-10 every one of Frank's Decisions failed (`decision_failed`, 508 times) and the key lacked `api.responses.write`.
+2. Update both PCs: `update.bat` on the LED wall PC (section 1 below) and on the tracking PC (GUIDE.md section 1). Note both versions.
+3. Windows sound settings on the LED wall PC: the clip-on microphone at the same level as on 2026-12-10 (about 60 %). The new levels are set for that; if you change it, tell Claude the new value.
+4. Frame rate test (about 5 minutes, no administrator needed). Command Prompt in the project folder, then nDisplay Launch:
+   `"C:\Program Files\Epic Games\UE_5.8\Engine\Binaries\ThirdParty\Python3\Win64\python.exe" Tools\lab_record.py --perf`
+   Hub tracking on; stand still about 2 m in front of Frank, in the middle, do not talk to him; editor and TightVNC as you normally have them. The window prints the frame rate for each setting it tries; nothing is saved. Close the node afterwards (the settings go back by themselves, and are gone when the node closes).
+5. Recording of a conversation (about 10 minutes): Command Prompt **as administrator** in the project folder, then hub "Record tracking data" (it turns red) and "Start tracking", then nDisplay Launch:
+   `"C:\Program Files\Epic Games\UE_5.8\Engine\Binaries\ThirdParty\Python3\Win64\python.exe" Tools\lab_record.py`
+   Ask Frank for long answers, standing and walking; start talking twice while he is silent (he must stay silent until you stop) and twice while he speaks (he must stop at a word end); walk around for 2 minutes. Say aloud what goes wrong (the transcript keeps it) or press Enter. `q` + Enter at the end.
+6. Bring back: the two `Saved\LabRecord\<date_time>` folders, the hub's file in `TrackingPC\recordings\` of the same time, and your notes.
+
 ## 1. Update the LED wall PC
 1. Close Unreal (editor and nDisplay window).
 2. Double-click `update.bat` in the project folder and press a key. The first time it is not there yet: in PowerShell in the project folder run `curl.exe -L -o update.bat https://raw.githubusercontent.com/MatteoWood/MRLab-Agent/main/update.bat`, then double-click it.
