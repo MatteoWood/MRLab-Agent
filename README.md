@@ -176,6 +176,7 @@ Described in each machine's local `CLAUDE.md`: UE's built-in MCP server (`.mcp.j
 - Lab PC: the MCP server auto-start is enabled (Q6 answered, D18). `CLAUDE.md` was created from `CLAUDE.lab.md`, with a mandatory rule from the owner: nothing outside `C:\Users\VR Group\Documents\Unreal Projects\Matteo\` may be changed (D24).
 - Lab PC: `Tools/capture_viewport.py` fails there (the MCP server answers with plain JSON; the script expects a streamed reply). Calling `CaptureViewport` through another MCP client works.
 
+- `Tools/moverse_sim.py`: fake tracking (a head standing, walking or visiting); in Git since 2026-12-11 for remote tests on the LED wall PC with `--lab` (sends to that PC's own addresses, where the plugin listens). Never together with the hub's tracking.
 - `Tools/lab_record.py` (D163): lab recorder for the LED wall PC (trace, CSV profile, behaviour trace, audio underruns, packet capture of the hub and the voice stream, GPU and CPU per program; Enter marks problems); `--perf` measures candidate rendering settings one by one (`LAB_TESTS.md`).
 
 ### 4.7 Lighting and exposure
