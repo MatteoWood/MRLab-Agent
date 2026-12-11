@@ -418,6 +418,7 @@ class Tracker(threading.Thread):
         self.turns = {number: rotation for number, rotation, _ in self.poses.values()}  # camera to tracking
         self.recorder = None   # Recorder while the tracking log is written
         self.gaps = collections.defaultdict(collections.deque)  # camera number -> (time, x, y) of the offset
+        self.gap_sums = collections.defaultdict(lambda: [0.0, 0.0])  # camera number -> [sum of x, sum of y] in gaps
         self.watched = 0.0
         self.pending = 0       # people found but not confirmed yet
         self.sent = 0
@@ -550,22 +551,21 @@ class Tracker(threading.Thread):
                     self.log(f"tracking: error in combining, still running:\n{error}")
                     last_error = error
                 continue
+            if changed:
+                try:
+                    if now - last_subject > 1.0:  # sent every second, so Unreal can start at any time
+                        sock.sendto(subject, address)
+                        last_subject = now
+                    sock.sendto(frame_packet(self.position, offset), address)
+                    if self.sent == 0:
+                        self.log(f"tracking: first packet sent to {address[0]}:{address[1]}{self.sender(address)}")
+                    self.sent += 1
+                except OSError as error:
+                    self.log(f"tracking: send failed: {error}")
+                    time.sleep(0.5)
             recorder = self.recorder
-            if recorder:
+            if recorder:  # after sending: writing the tracking log never holds up a packet
                 recorder.flush()
-            if not changed:
-                continue
-            try:
-                if now - last_subject > 1.0:  # sent every second, so Unreal can start at any time
-                    sock.sendto(subject, address)
-                    last_subject = now
-                sock.sendto(frame_packet(self.position, offset), address)
-                if self.sent == 0:
-                    self.log(f"tracking: first packet sent to {address[0]}:{address[1]}{self.sender(address)}")
-                self.sent += 1
-            except OSError as error:
-                self.log(f"tracking: send failed: {error}")
-                time.sleep(0.5)
 
     def sender(self, address):
         """' from <this PC's address>' the packets leave from (the system picks it by the route to the
@@ -635,11 +635,15 @@ class Tracker(threading.Thread):
         over the last WATCH_SPAN s, in degrees; marks (and logs once) a camera off by more than WATCH_DEGREES."""
         angles = {}
         for number, gaps in self.gaps.items():
+            # Running sums, not a mean over the list: up to 18,000 offsets per camera, averaged anew every second,
+            # held up the packets to Unreal for 50-70 ms (lab, 2026-12-10)
+            sums = self.gap_sums[number]
             while gaps and t - gaps[0][0] > WATCH_SPAN:
-                gaps.popleft()
+                _, x, y = gaps.popleft()
+                sums[0] -= x
+                sums[1] -= y
             if len(gaps) >= 100 and gaps[-1][0] - gaps[0][0] >= WATCH_SPAN * 2 / 3:  # judged on 20 s or more
-                offset = np.array([(x, y) for _, x, y in gaps]).mean(0)
-                angles[number] = math.degrees(float(np.linalg.norm(offset)))
+                angles[number] = math.degrees(math.hypot(sums[0] / len(gaps), sums[1] / len(gaps)))
         moved = {number for number, angle in angles.items() if angle > WATCH_DEGREES}
         for number in sorted(moved - self.moved):
             self.log(f"tracking: camera {number} points {angles[number]:.1f} degrees beside where the other cameras see "
@@ -736,8 +740,11 @@ class Tracker(threading.Thread):
                             turn = self.turns[line["camera"]]
                             to_point, along = turn.T @ (point - line["origin"]), turn.T @ line["direction"]
                             if to_point[2] > 0:  # in the camera's picture: where the point is, where it was seen
-                                self.gaps[line["camera"]].append(
-                                    (t, *(to_point[:2] / to_point[2] - along[:2] / along[2])))
+                                x, y = (to_point[:2] / to_point[2] - along[:2] / along[2]).tolist()
+                                self.gaps[line["camera"]].append((t, x, y))
+                                sums = self.gap_sums[line["camera"]]
+                                sums[0] += x
+                                sums[1] += y
         named = {"left eye": points.get(pose.LEFT_EYE), "right eye": points.get(pose.RIGHT_EYE),
                  "nose": points.get(pose.NOSE), "left ear": points.get(pose.LEFT_EAR), "right ear": points.get(pose.RIGHT_EAR)}
         offsets = track["offsets"]

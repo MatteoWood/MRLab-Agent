@@ -63,6 +63,7 @@ QPushButton#primary { background: #3B82F6; border: none; color: white; font-weig
 QPushButton#primary:hover { background: #4C8DF7; }
 QPushButton#primary:disabled { background: #22304A; color: #7A8AA8; }
 QPushButton#stop { background: #3A1F24; border: 1px solid #5A2A30; color: #FF9A9A; font-weight: 600; }
+QPushButton#record:checked { background: #3A1F24; border: 1px solid #F85149; color: #FF9A9A; font-weight: 600; }
 QLineEdit, QDoubleSpinBox, QSpinBox, QComboBox, QPlainTextEdit {
     background: #0F1115; border: 1px solid #2C3240; border-radius: 6px; padding: 5px 8px; selection-background-color: #3B82F6; }
 QDoubleSpinBox, QSpinBox { padding: 0px 8px; min-height: 30px; }
@@ -456,6 +457,7 @@ class Hub(QMainWindow):
         self.auto_button.clicked.connect(self.follow_nearest)
         top.addWidget(self.auto_button)
         self.record_button = QPushButton("Record tracking data")
+        self.record_button.setObjectName("record")  # its own look while pressed (STYLE)
         self.record_button.setCheckable(True)
         self.record_button.toggled.connect(self.record_tracking)
         top.addWidget(self.record_button)
@@ -946,6 +948,11 @@ class Hub(QMainWindow):
             if watch else "")
         self.track_button.setText("Stop tracking" if tracker else "Start tracking")
         set_variant(self.track_button, "stop" if tracker else "primary")
+        # In the lab the pressed button looked like the others (2026-12-10): its text says what it does
+        if self.record_button.isChecked():
+            self.record_button.setText("Recording: click to stop" if tracker else "Recording starts with tracking")
+        else:
+            self.record_button.setText("Record tracking data")
 
     def refresh_vision(self):
         state = self.ollama_state

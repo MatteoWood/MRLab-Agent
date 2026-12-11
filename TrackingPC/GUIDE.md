@@ -68,7 +68,8 @@ Calibrate again (section 3).
 ## 5. Record tracking data (a log, no pictures)
 
 To let Claude replay a lab session exactly, with any newer version of the tracking:
-1. On the Tracking page press **Record tracking data** (it stays pressed), then **Start tracking**.
+1. On the Tracking page press **Record tracking data** (it turns red: "Recording starts with tracking"), then
+   **Start tracking** (it reads "Recording: click to stop").
 2. Do what you want to test. Every Start/Stop of tracking makes its own file.
 3. Press **Stop tracking**. The Log (Vision page) says where the file is:
    `recordings\tracking_<date>_<time>.jsonl.gz`, about 7 MB a minute.
