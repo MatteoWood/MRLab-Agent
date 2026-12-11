@@ -19,6 +19,9 @@ What changed since 2026-12-10 (README section 8): the hub no longer stops sendin
 5. Recording of a conversation (about 10 minutes): Command Prompt **as administrator** in the project folder, then hub "Record tracking data" (it turns red) and "Start tracking", then nDisplay Launch:
    `"C:\Program Files\Epic Games\UE_5.8\Engine\Binaries\ThirdParty\Python3\Win64\python.exe" Tools\lab_record.py`
    Ask Frank for long answers, standing and walking; start talking twice while he is silent (he must stay silent until you stop) and twice while he speaks (he must stop at a word end); walk around for 2 minutes. Say aloud what goes wrong (the transcript keeps it) or press Enter. `q` + Enter at the end.
+   Without anyone in the lab (over TightVNC): "Stop tracking" on the hub, then in a second Command Prompt in the project folder
+   `"C:\Program Files\Epic Games\UE_5.8\Engine\Binaries\ThirdParty\Python3\Win64\python.exe" Tools\moverse_sim.py stand 2 --lab`
+   sends a still fake head 2 m in front of Frank (Ctrl+C stops it). Good for step 4 (same view in every picture); not for step 5.
 6. Bring back: the two `Saved\LabRecord\<date_time>` folders, the hub's file in `TrackingPC\recordings\` of the same time, and your notes.
 
 ## 1. Update the LED wall PC
