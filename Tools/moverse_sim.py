@@ -5,7 +5,8 @@ Sends the UDP/JSON packets that the Moverse Live Link plugin reads: subject Acto
 NDC_Basic then prints the head position instead of INVALID and moves the eye cameras with it.
 
 Usage:
-    python Tools/moverse_sim.py          (loop below; Ctrl+C to stop)
+    python Tools/moverse_sim.py          (a visitor walking round and round: 2 m in front of the middle of the wall,
+                                          to the right, back to 6 m, to the left, again; Ctrl+C to stop)
     python Tools/moverse_sim.py stand 3  (stand 3 m in front of the middle of the wall, small sway)
     python Tools/moverse_sim.py stand 3 120  (the same, 120 cm to the right seen facing the wall)
     python Tools/moverse_sim.py across 3 (walk 1.5 m to each side and back at 3 m, 12 s per round)
@@ -32,12 +33,11 @@ import math
 import socket
 import time
 
-# --- Path of the fake head (edit these) ---
-CENTER = (109.0, 16.0, 160.0)  # 2 m in front of the middle of the wall, head at 160 cm
-LEFT_RIGHT = 60.0              # cm to each side of CENTER
-FRONT_BACK = 40.0              # cm towards / away from the wall
-UP_DOWN = 10.0                 # cm up and down (two bobs per loop)
-PERIOD = 10.0                  # seconds per loop
+# --- Default path: a visitor walking round and round (edit these) ---
+NEAR, FAR = 2.0, 6.0           # metres in front of the wall at the nearest and farthest point
+SIDE = 150.0                   # cm to each side of the middle of the wall at the widest point
+HEIGHT = 165.0                 # head height in cm
+SPEED = 80.0                   # cm/s, a slow walk
 RATE = 60                      # frames per second (Moverse runs at 50 or 60)
 PORT = 54321                   # port from the Moverse preset
 
@@ -93,11 +93,14 @@ def head_offset():
 
 
 def head_path(t):
-    """Head position in tracking coordinates at time t (seconds); repeats every PERIOD."""
-    a = 2.0 * math.pi * t / PERIOD
-    return (CENTER[0] + FRONT_BACK * math.cos(a),
-            CENTER[1] + LEFT_RIGHT * math.sin(a),
-            CENTER[2] + UP_DOWN * math.sin(2.0 * a))
+    """Head position in tracking coordinates at time t (seconds): an ellipse from NEAR in front of the middle of the
+    wall to the right, to FAR, to the left and back, forever, with a small bob per step."""
+    depth, side = 50.0 * (FAR - NEAR), SIDE  # half axes in cm
+    perimeter = math.pi * (3.0 * (depth + side) - math.sqrt((3.0 * depth + side) * (depth + 3.0 * side)))
+    a = 2.0 * math.pi * t * SPEED / perimeter
+    return (WALL_X - 50.0 * (NEAR + FAR) + depth * math.cos(a),
+            16.0 + side * math.sin(a),
+            HEIGHT + 1.5 * math.sin(2.0 * math.pi * 1.8 * t))
 
 
 WALL_X = 309.0  # tracking X of the wall surface; d metres in front of it is X = WALL_X - 100 d
