@@ -71,21 +71,23 @@ MRLab frame rate test. Output: {out}
      takes about 5 minutes; the window says which setting runs. Ctrl+C stops it early.
 """
 # (name, console commands): each step alone, from the node's own settings, for PERF_SETTLE + PERF_MEASURE s.
-# The biggest costs on the graphics card in the lab (2026-12-10 trace): Lumen screen probes 3.8 ms, TSR 3.1 ms,
-# Lumen lighting, contrast adaptive shading (VRS) 0.55 ms, virtual shadow maps 1.1 ms, depth of field.
+# Lab trace 2026-12-12 (editor in the background): each frame the RHI thread translates the frame (7.5 ms), then
+# nDisplay's ethernet sync waits for the graphics card to finish it (9.2 ms) before Present, so graphics card work
+# lengthens the frame directly. Biggest GPU costs (CSV): lights 2.7 ms, TSR 1.7, shadow depths 1.3, hair 2,
+# Lumen 1.1, depth of field 0.45. Occlusion queries make the render thread wait for the RHI thread (0.25 ms gained).
 PERF_STEPS = [
     ("baseline", []),
+    ("occlusion_off", ["r.AllowOcclusionQueries 0"]),
     ("tsr_history_100", ["r.TSR.History.ScreenPercentage 100"]),
     ("taa", ["r.AntiAliasingMethod 2"]),
     ("lumen_probes_32", ["r.Lumen.ScreenProbeGather.DownsampleFactor 32"]),
     ("lumen_octahedron_6", ["r.Lumen.ScreenProbeGather.TracingOctahedronResolution 6"]),
-    ("vrs_off", ["r.VRS.Enable 0"]),
     ("vsm_bias_1", ["r.Shadow.Virtual.ResolutionLodBiasDirectional 1"]),
     ("dof_off", ["r.DepthOfFieldQuality 0"]),
     ("screen_90", ["r.ScreenPercentage 90"]),
     ("lumen_gi_off", ["r.DynamicGlobalIlluminationMethod 0"]),
-    ("combined", ["r.TSR.History.ScreenPercentage 100", "r.Lumen.ScreenProbeGather.DownsampleFactor 32",
-                  "r.VRS.Enable 0", "r.DepthOfFieldQuality 0"]),
+    ("combined", ["r.AllowOcclusionQueries 0", "r.TSR.History.ScreenPercentage 100",
+                  "r.Lumen.ScreenProbeGather.DownsampleFactor 32", "r.DepthOfFieldQuality 0"]),
     ("baseline_end", []),
 ]
 PERF_SETTLE = 4    # s for temporal effects (TSR, Lumen) to settle after a change

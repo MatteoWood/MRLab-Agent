@@ -722,7 +722,9 @@ Done:
 Verified: the 3 Hz throttle and the switched-off viewport drawing in `EditorEngine.cpp` (`ShouldThrottleCPUUsage`, `GetMaxTickRate`, the "Background Process" realtime override).
 Not verified: why the morning runs gave 45 fps with the editor visible and the afternoon run 31-34. Unreal Insights could not read the `--perf` trace (assertion in `CsvProfilerProvider.cpp`); the walking trace was read.
 - `r.AllowOcclusionQueries 0` in the running node (`node_console.py`, 1 minute each, `node_fps.py`): 56.5 fps before, 57.2-57.7 with it, 56.5 after (about 0.25 ms per frame).
-Left: from 57 to 60 fps: a trace without the CSV profile (Insights read the 14:56 one but not the 14:49 and 18:07 ones, both with the CSV profile running) to see the render thread without the editor drawing. Working actively in the editor still costs the wall frames.
+- Trace without the CSV profile (`Saved/LabRecord/RenderCheck`, 1 minute, editor in the background; Insights read it): frame 17.4 ms. The loop: after `Present` the RHI thread translates the next frame (7.5 ms: 3.5 translating, 2.8 waiting for translate tasks), then nDisplay's ethernet sync waits for the graphics card to finish that frame (9.2 ms), then `Present` (0.3 ms, sync interval 1). The graphics card cannot start a frame before the previous `Present`, so its 12.9 ms of work spread over 17.3 ms. The render thread runs a frame ahead and waits 3 ms on the occlusion fence (the RHI thread). The `none` policy (no wait) presents with sync interval 0, which tears; the policy is part of `NDC_Basic` (locked). Graphics card work now shortens the frame directly.
+- `lab_record.py --perf`: steps for this (occlusion queries off added, VRS step removed: it was already off).
+Left: `--perf` again with the editor in the background; then before/after pictures of Frank for any setting that changes him (D120). Working actively in the editor still costs the wall frames.
 
 ### 2026-12-11 (Claude Code, laptop): causes of the voice breaks, view jumps and frame rate; hub stall fixed, voice reserve
 Done:
