@@ -506,7 +506,7 @@ Conversation:
 - **Q10.** ANSWERED 2026-10-27: Live API WebSocket from inside Unreal (WinHttp), microphone through `AudioCapture`, voice through a procedural sound wave (4.8, D25, D29).
 - **Q11.** ANSWERED 2026-10-27: `Saved/OpenAIKey.txt` on each machine (D26).
 - **Q24.** ANSWERED (D161): `interrupted.level` 0.025, `hold_level` 0.015, from the lab recording of 2026-12-10.
-- **Q46.** TODO (owner, OpenAI site): the lab API key lacks `api.responses.write`; on 2026-12-10 all 508 Decisions in the lab failed (`decision_failed`), the laptop key's worked. Give the lab key the laptop key's permissions before 2026-12-15.
+- **Q46.** DONE 2026-12-14 (owner): the lab API key has the laptop key's permissions now (on 2026-12-10 it lacked `api.responses.write` and all 508 Decisions in the lab failed). Check in the lab recording of 2026-12-15: no `decision_failed`.
 - **Q25.** ANSWERED 2026-12-10: no automatic restart for now. Frank is switched on for a short demo and off afterwards; an interaction stays well under 2 hours (D138).
 
 Knowledge base:
@@ -727,7 +727,8 @@ Not verified: nothing was tried in the editor; pack contents only from the listi
 - Owner chose Epic's markerless capture on existing video (D168). Laptop meets Epic's MetaHuman Animator hardware advice (i9-13980HX 24 cores, 32 GB, RTX 4090 Laptop 16 GB). Plugin footage requirements not readable (Epic's page renders by script); forum: existing videos work as an image sequence or through Live Link Hub ingest; offline, experimental, Windows only.
 - Plan proposed: (1) owner installs the plugin from Fab; (2) download a few Seamless Interaction participant videos, pick men standing, whole body or at least to the knees in frame, long speaking turns with hand motion (found with the dataset's transcripts and keypoints), owner picks the performer; (3) test solve of one 30 s turn, video of Frank front and side; (4) if good, 10 to 15 min of speaking turns solved, cut into phrases (hands rise, strokes, settle) with stroke times, upper body, head and fingers only (hips and legs from the idle); (5) 9G playback: phrases timed to stressed words, liveliness from Decisions (calm, normal, emphatic, unsure), hands held between strokes, settle at turn end, none while listening; (6) blind with/without videos (G3), then the wall. Attribution to Meta in the README (CC-BY-NC).
 - Owner approved the plan for deadline 2 and removed gestures from deadline 1 (D169); section 5 updated.
-Left (deadline 2): the plugin install from Fab (owner), then the plan's steps. The 30 Kimodo clips are still untracked in `Content/MetaHumans/Agent/Animation/Gestures/`.
+- Owner: the lab API key has the laptop key's permissions now (Q46).
+Left: lab visit 2026-12-15 (`LAB_TESTS.md`). Deadline 2: the plugin install from Fab (owner), then the plan's steps. The 30 Kimodo clips are still untracked in `Content/MetaHumans/Agent/Animation/Gestures/`.
 
 ### 2026-12-12 (Claude Code, laptop, owner on the LED wall PC over TightVNC): the editor took the wall's frames
 Done:

@@ -10,7 +10,7 @@ Bring: clip-on microphone, 3D glasses, phone (slow motion video), USB stick, che
 
 ## Visit 2026-12-15: check the fixes of 2026-12-11, then measure the frame rate
 What changed since 2026-12-10 (README section 8): the hub no longer stops sending for 50-70 ms every second; Frank keeps 0.4 s of his voice in reserve so the stream's short pauses do not break it; he stays silent from a quieter level of your voice (the clip-on microphone at its Windows level of 2026-12-10, about 60 %); the Record tracking data button turns red.
-1. Before the lab (owner, on OpenAI's site): give the lab API key the same permissions as the laptop's key. On 2026-12-10 every one of Frank's Decisions failed (`decision_failed`, 508 times) and the key lacked `api.responses.write`.
+1. Lab API key: done 2026-12-14 (owner gave it the laptop key's permissions). On 2026-12-10 every one of Frank's Decisions failed (`decision_failed`, 508 times) because the key lacked `api.responses.write`; the recording of step 5 shows whether they work now.
 2. Update both PCs: `update.bat` on the LED wall PC (section 1 below) and on the tracking PC (GUIDE.md section 1). Note both versions.
 3. Windows sound settings on the LED wall PC: the clip-on microphone at the same level as on 2026-12-10 (about 60 %). The new levels are set for that; if you change it, tell Claude the new value.
 4. Frame rate test: done remotely on 2026-12-12, skip it. The wall stays at about 56 fps (README D165). In the editor on the LED wall PC, Editor Preferences > General > Performance > "Use Less CPU when in Background" stays ticked (D164); without it the wall drops to about 33 fps.
