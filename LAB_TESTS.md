@@ -88,7 +88,7 @@ GUIDE.md section 8: slow motion video, five quick head stops. Note the hub's Pic
 A test recording with pictures (GUIDE.md section 6), for replays on the laptop.
 
 ## Bring back on the USB stick
-- LED wall PC: `Saved\Logs\MRLabProject58.log` and `Node_0.log` (the latest ones), the recording from step 6, the version from step 1, the `nvidia-smi` photo.
+- LED wall PC: `Saved\Logs\MRLabProject58.log` and `Node_0.log` (the latest ones), the recording from section 6, the version from step 1.
 - Tracking PC: today's folders in `TrackingPC\recordings\`, the hub Log.
 - Phone: slow motion videos, your notes.
 - Anything you changed on the LED wall PC: only the changed files, not the whole project (D139).
