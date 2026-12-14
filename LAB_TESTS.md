@@ -49,7 +49,7 @@ What changed since 2026-12-10 (README section 8): the hub no longer stops sendin
 ## 4. Frank on the wall
 1. nDisplay Launch, config `NDC_Basic`, node `Node_0`.
 2. Does the view on the wall move with you (hub tracking into Unreal, never tested)?
-   - No: note it and go on with 3 to 7 (the view stays fixed). At the end, try GUIDE.md section 7 (`Tools\udp_listen.py` on the LED wall PC, Unreal closed) and note what it prints.
+   - No: note it and go on with 3 to 6 (the view stays fixed). At the end, try GUIDE.md section 7 (`Tools\udp_listen.py` on the LED wall PC, Unreal closed) and note what it prints.
    - Yes: 3D while walking and while standing still: does the view follow, glide or judder, lag (view smoothing, D117)?
 3. Tops of the wall panels by the ceiling (fixed 2026-12-10, D159): no pale strip in the gap under the ceiling tiles, also at the first panels by the wall.
    Skirting boards (fixed 2026-12-10: view height D157, model D158; needs the update of step 1 after that; the first editor start then rebuilds the room mesh for a minute): the virtual side skirting boards continue the real ones at the same height (7 cm), close to the wall and from 3 m away, also when you crouch; the virtual floor does not rise towards the back.
@@ -58,8 +58,7 @@ What changed since 2026-12-10 (README section 8): the hub no longer stops sendin
 5. Frame rate: while the node runs, in a Command Prompt in the project folder:
    `"C:\Program Files\Epic Games\UE_5.8\Engine\Binaries\ThirdParty\Python3\Win64\python.exe" Tools\node_fps.py`
    Note the numbers. Any crash: note the time (Q7).
-6. For the gestures step (9F): in the same Command Prompt run `nvidia-smi` while the node runs and photograph the output (driver version, graphics memory used, load).
-7. Two quick checks while the node runs (each lasts only until the node closes; run `node_console.py` with the same Python as `node_fps.py` above):
+6. Two quick checks while the node runs (each lasts only until the node closes; run `node_console.py` with the same Python as `node_fps.py` above):
    - Texture pool (Q43): look at Frank's face and hair from close up, then run `Tools\node_console.py "r.Streaming.PoolSize 4000"`, wait 10 s and look again. Sharper afterwards means the pool is too small.
    - Depth of field (Q42): run `node_fps.py` for 20 s, then `Tools\node_console.py "r.DepthOfFieldQuality 0"`, 20 s more of `node_fps.py`. Note both frame rates and whether anything in the picture got sharper.
 
