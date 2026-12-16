@@ -77,6 +77,7 @@ struct FMRLabGazeInput
 	FVector EyeR = FVector::ZeroVector;
 	bool bTracked = false;
 	FVector Visitor = FVector::ZeroVector;       // tracked head point, world (valid when tracked)
+	bool bVisitorDone = false;                   // Decisions on the visitor's newest words: they finished, or ask Frank something
 	float HeadPitchOffset = 0.f;                 // degrees added to the head target's pitch after its easing (+ up): nods, a low mood (9D)
 	const FMRLabTurns* Turns = nullptr;
 };
@@ -111,8 +112,10 @@ struct FMRLabGaze
 	float PhraseStartAvert = 0.5f;   // probability of looking away at a phrase start
 	FVector2D PhraseAvertLength = { 1.f, 2.f };
 	float MinAversion = 1.f;         // seconds an aversion lasts before a phrase end can end it
+	float AversionGap = 1.f;         // seconds on the visitor between two aversions, at least
 	float ContinueSeconds = 1.5f;    // his voice back within this time after his turn seemed to end: the same turn
 	float ThinkDelay = 0.6f;         // Frank silent this long after the visitor's turn: thinking aversion
+	float ThinkChance = 1.f;         // ... with this probability, and only once the visitor has finished (not in a pause of theirs)
 	FVector2D ThinkYaw = { 10.f, 18.f };       // thinking: this far aside (mostly the eyes) ...
 	FVector2D ThinkPitch = { 4.f, 10.f };      // ... and up
 	FVector2D VisitorDelay = { 0.2f, 0.5f };   // when the visitor starts speaking he turns to them after this
@@ -166,11 +169,13 @@ private:
 	double NextGlance = 0.0;
 	double NextScan = 0.0;
 	double ThinkUntil = -1.0;
+	bool bThinks = false;            // this time he looks away while he thinks (ThinkChance)
 	double ReturnAt = -1.0;          // the visitor spoke: turn to them at this time
 	double HeadBackStart = -1e9;
 	float HeadBackDegrees = 0.f;
 	double HoldVisitorUntil = -1e9;
 	double AvertStart = -1e9;
+	double AvertEnd = -1e9;          // back on the visitor after the last aversion
 	double SpeakingEndedAt = -1e9;   // when his last stretch of speaking ended
 	double LastPhraseSeen = -1e9;
 	// Looking around: the attention (yaw, pitch from straight ahead) eases through two stages towards a moving goal.

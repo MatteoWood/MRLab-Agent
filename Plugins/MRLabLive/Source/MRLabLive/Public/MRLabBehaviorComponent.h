@@ -185,6 +185,9 @@ private:
 	bool bBodyAnimSet = false;
 	EMRLabTurn LoggedTurn = EMRLabTurn::Outside;
 	double TurnDoneAt = 0.0;  // latest visitor decision saying their turn is done or asks Frank
+	bool bVisitorDone = false;     // the decision on the visitor's newest words says so
+	int32 VisitorDoneMs = -1;      // start_ms of those words (decisions can arrive out of order)
+	int32 LastListeningNods = 0;   // Listening.Count at the last tick
 	double TurnFinalAt = 0.0; // when the words Decisions marked as the end of Frank's turn were heard
 	TWeakObjectPtr<AActor> Ndc;
 	TWeakObjectPtr<USceneComponent> Rig;

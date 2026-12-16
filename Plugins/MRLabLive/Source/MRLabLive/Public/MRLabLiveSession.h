@@ -154,7 +154,7 @@ public:
 	void StopAtWordEnd();
 	/** The visitor speaks (owner, D126): while held, Frank's voice that has not started yet waits instead of playing;
 	 * released, it plays, with the stream's silence in it dropped (the model waited for the visitor). */
-	void HoldVoice(bool bHold);
+	void HoldVoice(bool bHold, bool bVisitorDone = true);
 	/** Loudness (RMS) of Frank's voice Seconds after the sample heard now, over Window seconds (0 where none waits). */
 	float VoiceLevelAhead(float Seconds, float Window) const;
 	/** Pitch of the visitor's voice (9E): one frame per 10 ms of their audio analysed in this component's latest tick
@@ -276,6 +276,12 @@ private:
 	bool bPauseLengthened = true; // the current pause already took its part of the reserve (true until voice comes)
 	int64 LastVoicedSample = -1;  // voice sample just after the newest 10 ms with voice queued into the wave
 	int32 LastAgentEndMs = -1; // end_ms of Frank's newest transcript fragment
+	// Listening sounds ("Mm-hmm") are silenced, he nods instead (owner, D170). The text comes 0.1 to 0.3 s before the sound.
+	enum class ESoundCut : uint8 { None, Waiting, Cutting };
+	ESoundCut SoundCut = ESoundCut::None;
+	int32 SoundCutFrames = 0;      // 10 ms frames since the text (Waiting) or since the sound started (Cutting)
+	int32 SoundCutQuiet = 0;       // frames without voice in a row within the sound
+	bool bSoundCutDone = false;    // this utterance of his already had its listening sound silenced
 	// Stopping at a word end (D113): Finishing plays on until the word ends, Dropping leaves out the rest of the answer.
 	enum class EVoiceCut : uint8 { None, Finishing, Dropping };
 	EVoiceCut VoiceCut = EVoiceCut::None;

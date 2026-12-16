@@ -262,8 +262,10 @@ void FMRLabGaze::Load(const TSharedPtr<FJsonObject>& Object)
 	PhraseStartAvert = Num(Object, TEXT("phrase_start_avert"), PhraseStartAvert);
 	PhraseAvertLength = Range(Object, TEXT("phrase_avert_length"), PhraseAvertLength);
 	MinAversion = Num(Object, TEXT("min_aversion"), MinAversion);
+	AversionGap = Num(Object, TEXT("aversion_gap"), AversionGap);
 	ContinueSeconds = Num(Object, TEXT("continue_seconds"), ContinueSeconds);
 	ThinkDelay = Num(Object, TEXT("think_delay"), ThinkDelay);
+	ThinkChance = Num(Object, TEXT("think_chance"), ThinkChance);
 	ThinkYaw = Range(Object, TEXT("think_yaw"), ThinkYaw);
 	ThinkPitch = Range(Object, TEXT("think_pitch"), ThinkPitch);
 	VisitorDelay = Range(Object, TEXT("visitor_delay"), VisitorDelay);
@@ -486,12 +488,18 @@ void FMRLabGaze::Update(const FMRLabGazeInput& In)
 		break;
 
 	case EMRLabTurn::VisitorYielding:
-		if (bTurnChanged && Kind != EKind::Visitor && Kind != EKind::Thinking)
+		if (bTurnChanged)
 		{
-			OnVisitor(EKind::Visitor, Forever);
+			bThinks = FMath::FRand() < ThinkChance;
+			if (Kind != EKind::Visitor && Kind != EKind::Thinking)
+			{
+				OnVisitor(EKind::Visitor, Forever);
+			}
 		}
-		if (Kind != EKind::Thinking && Now - T.VisitorTurnEnd >= ThinkDelay)
+		// Only once the visitor has finished: in a pause inside what they say he keeps looking at them (owner, D170).
+		if (bThinks && In.bVisitorDone && Kind != EKind::Thinking && Now - T.VisitorTurnEnd >= ThinkDelay)
 		{
+			bThinks = false; // once
 			// Thinking: up and aside, mostly with the eyes.
 			const float Yaw = Rand(ThinkYaw) * (FMath::RandBool() ? 1.f : -1.f);
 			LookAt(In, EKind::Thinking, Offset(In, Visitor, Yaw, Rand(ThinkPitch)), false, Forever);
@@ -515,7 +523,7 @@ void FMRLabGaze::Update(const FMRLabGazeInput& In)
 			}
 			if (!bContinued)
 			{
-				NextAversion = Now + Waiting(SpeakAversionEvery, 1.f);
+				NextAversion = Now + Waiting(SpeakAversionEvery, AversionGap);
 				LastPhraseSeen = T.PhraseStartAt;
 			}
 		}
@@ -531,10 +539,10 @@ void FMRLabGaze::Update(const FMRLabGazeInput& In)
 		if (T.PhraseStartAt > LastPhraseSeen)
 		{
 			LastPhraseSeen = T.PhraseStartAt;
-			if (Kind == EKind::Visitor && FMath::FRand() < PhraseStartAvert)
+			if (Kind == EKind::Visitor && Now - AvertEnd >= AversionGap && FMath::FRand() < PhraseStartAvert)
 			{
 				Avert(Rand(PhraseAvertLength));
-				NextAversion = Until + Waiting(SpeakAversionEvery, 1.f);
+				NextAversion = Until + Waiting(SpeakAversionEvery, AversionGap);
 				break;
 			}
 		}
@@ -543,6 +551,7 @@ void FMRLabGaze::Update(const FMRLabGazeInput& In)
 			// Back on the visitor at a phrase end (a pause as long as a phrase break), or when the aversion is over.
 			if (Now >= Until || (Now - AvertStart >= MinAversion && !T.bFrankVoice && Now - T.FrankLastVoice >= T.PhrasePauseSeconds))
 			{
+				AvertEnd = Now;
 				OnVisitor(EKind::Visitor, Forever);
 			}
 		}
@@ -555,7 +564,7 @@ void FMRLabGaze::Update(const FMRLabGazeInput& In)
 			if (T.bFrankVoice)
 			{
 				Avert(FMath::Clamp(SpeakAversionLength + 0.5f * FMath::FRandRange(-1.f, 1.f), 1.f, 3.f));
-				NextAversion = Now + Waiting(SpeakAversionEvery, 1.f);
+				NextAversion = Until + Waiting(SpeakAversionEvery, AversionGap); // (counted from its end: never two in a row)
 			}
 			else
 			{

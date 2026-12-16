@@ -407,9 +407,15 @@ void UMRLabBehaviorComponent::HandleDecision(const FMRLabDecision& Decision)
 	{
 		const FMRLabAnswer* Done = Decision.Find(TEXT("turn_done"));
 		const FMRLabAnswer* Asks = Decision.Find(TEXT("asks_frank"));
-		if ((Done && Done->Value >= 0.65f) || (Asks && Asks->Value >= 0.6f))
+		const bool bDone = (Done && Done->Value >= 0.65f) || (Asks && Asks->Value >= 0.6f);
+		if (bDone)
 		{
 			TurnDoneAt = FPlatformTime::Seconds();
+		}
+		if (Decision.StartMs >= VisitorDoneMs || Decision.StartMs < VisitorDoneMs - 5000) // (or a new session)
+		{
+			VisitorDoneMs = Decision.StartMs;
+			bVisitorDone = bDone;
 		}
 	}
 	if (Decision.bVisitor)
@@ -847,7 +853,7 @@ void UMRLabBehaviorComponent::UpdateEyes(float DeltaTime, float Speaking)
 	}
 	if (UMRLabLiveSession* LiveSession = Session.Get())
 	{
-		LiveSession->HoldVoice(bHoldingVoice);
+		LiveSession->HoldVoice(bHoldingVoice, bVisitorDone || VisitorDoneMs < 0); // (without Decisions: as if they had finished)
 	}
 	// While the visitor speaks over him he looks at them (owner, D124), also when he goes on to finish.
 	if (LoudSince >= 0.0 && Now - LoudSince >= InterruptMinSpeech && Turns.State == EMRLabTurn::Speaking)
@@ -893,6 +899,7 @@ void UMRLabBehaviorComponent::UpdateEyes(float DeltaTime, float Speaking)
 		}
 	}
 	In.Turns = &Turns;
+	In.bVisitorDone = bVisitorDone;
 	FrankForward = In.FrankForward;
 
 	// Body (9D): the chest turns towards the visitor in a conversation and leans while he listens; a low mood lowers
@@ -916,6 +923,12 @@ void UMRLabBehaviorComponent::UpdateEyes(float DeltaTime, float Speaking)
 	}
 	Listening.Update(Now, Live ? Live->VisitorPitchFrames() : NoFrames, Turns.bVisitorVoice, bCue, bNodOk,
 		float(Now - Turns.VisitorTurnStart), bConcerned);
+	// He looks at the visitor while he nods to them (owner, D170).
+	if (Listening.Count != LastListeningNods)
+	{
+		LastListeningNods = Listening.Count;
+		Gaze.HoldVisitor(Now + 1.0);
+	}
 	float Emphasis = 0.f;
 	if (Live)
 	{

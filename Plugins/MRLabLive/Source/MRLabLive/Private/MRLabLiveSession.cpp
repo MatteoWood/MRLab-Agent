@@ -77,6 +77,34 @@ namespace
 	constexpr int32 HeldGapSamples = LiveSampleRate * 3 / 10;
 	constexpr int32 HeldShortSamples = LiveSampleRate;
 
+	// A listening sound at the start of his utterance ("Mm-hmm", "Mhm", "Uh-huh"; not "Hmm", which starts answers): it is
+	// silenced and he nods instead (owner, D170). It begins within ListeningWaitFrames of its text, ends with
+	// ListeningQuietFrames without voice and lasts at most ListeningMaxFrames (10 ms each; recordings: 0.27 to 0.37 s).
+	constexpr int32 ListeningWaitFrames = 100;
+	constexpr int32 ListeningQuietFrames = 6;
+	constexpr int32 ListeningMaxFrames = 70;
+	bool IsListeningSound(const FString& Text)
+	{
+		FString Letters;
+		for (const TCHAR C : Text)
+		{
+			if (FChar::IsAlpha(C))
+			{
+				Letters.AppendChar(FChar::ToLower(C));
+			}
+		}
+		static const TCHAR* Sounds[] = { TEXT("mm"), TEXT("mmm"), TEXT("mmh"), TEXT("mmhm"), TEXT("mmhmm"), TEXT("mh"), TEXT("mhm"),
+			TEXT("mhmm"), TEXT("uhh"), TEXT("uhhuh") };
+		for (const TCHAR* Sound : Sounds)
+		{
+			if (Letters == Sound)
+			{
+				return true;
+			}
+		}
+		return false;
+	}
+
 	float PcmRms(const int16* Pcm, int32 Num)
 	{
 		double Sum = 0.0;
@@ -775,7 +803,19 @@ void UMRLabLiveSession::HandleMessage(const FString& Message)
 	}
 	else if (Type == TEXT("session.output_transcript.delta"))
 	{
-		AddTranscript(false, Event->GetStringField(TEXT("delta")));
+		const FString Delta = Event->GetStringField(TEXT("delta"));
+		AddTranscript(false, Delta);
+		if (AgentText == Delta)
+		{
+			bSoundCutDone = false; // a new utterance
+		}
+		if (!bSoundCutDone && IsListeningSound(AgentText))
+		{
+			bSoundCutDone = true;
+			SoundCut = ESoundCut::Waiting;
+			SoundCutFrames = 0;
+			UE_LOG(LogMRLabLive, Log, TEXT("Listening sound \"%s\" left out, he nods"), *AgentText.TrimStartAndEnd());
+		}
 	}
 	else if (Type == TEXT("session.started"))
 	{
@@ -960,7 +1000,29 @@ void UMRLabLiveSession::QueueVoice(const int16* Samples, int32 NumSamples)
 		// The first audio of Frank's current utterance arrives now: its place in the voice is after everything queued.
 		AgentAnchorSample = VoiceQueued + PendingVoice.Num();
 	}
+	const int32 From = PendingVoice.Num();
 	PendingVoice.Append(Samples, NumSamples);
+	// A listening sound is silenced in place (D170): the voice clock and the lip sync stay in time.
+	for (int32 Frame = From; SoundCut != ESoundCut::None && Frame + SilenceFrame <= PendingVoice.Num(); Frame += SilenceFrame)
+	{
+		const bool bVoice = PcmRms(PendingVoice.GetData() + Frame, SilenceFrame) >= HeldVoiceRms;
+		++SoundCutFrames;
+		if (SoundCut == ESoundCut::Waiting && bVoice)
+		{
+			SoundCut = ESoundCut::Cutting;
+			SoundCutFrames = 1;
+			SoundCutQuiet = 0;
+			++HeldSounds; // the nod
+		}
+		SoundCutQuiet = bVoice ? 0 : SoundCutQuiet + 1;
+		if (SoundCut == ESoundCut::Waiting ? SoundCutFrames > ListeningWaitFrames
+			: SoundCutQuiet >= ListeningQuietFrames || SoundCutFrames > ListeningMaxFrames)
+		{
+			SoundCut = ESoundCut::None;
+			break;
+		}
+		FMemory::Memzero(PendingVoice.GetData() + Frame, SilenceFrame * sizeof(int16));
+	}
 }
 
 void UMRLabLiveSession::ReleaseVoice()
@@ -1336,7 +1398,7 @@ void UMRLabLiveSession::AnalyseVisitor(const int16* Pcm, int32 Num)
 	}
 }
 
-void UMRLabLiveSession::HoldVoice(bool bHold)
+void UMRLabLiveSession::HoldVoice(bool bHold, bool bVisitorDone)
 {
 	if (bHold == bVoiceHeld)
 	{
@@ -1368,6 +1430,19 @@ void UMRLabLiveSession::HoldVoice(bool bHold)
 	for (int32 Index = 0; Index < Sounds.Num(); ++Index)
 	{
 		LastShort = Sounds[Index].Value - Sounds[Index].Key <= HeldShortSamples ? Index : LastShort;
+	}
+	// The visitor only pauses (they have not finished) and short sounds are all he has ("Hmm.", "Yeah."): none plays, he
+	// nods instead (owner, D170). A longer piece is an answer: it plays, with the last short sound before it.
+	const bool bOnlyShort = Sounds.Num() > 0 && !Sounds.ContainsByPredicate([](const TPair<int32, int32>& S) { return S.Value - S.Key > HeldShortSamples; });
+	if (!bVisitorDone && bOnlyShort)
+	{
+		for (const TPair<int32, int32>& S : Sounds)
+		{
+			FMemory::Memzero(PendingVoice.GetData() + S.Key, (S.Value - S.Key) * sizeof(int16));
+		}
+		++HeldSounds;
+		UE_LOG(LogMRLabLive, Log, TEXT("The visitor only pauses: %d short sounds left out, he nods"), Sounds.Num());
+		return;
 	}
 	int32 Dropped = 0;
 	int32 DroppedSamples = 0;
@@ -1902,6 +1977,8 @@ void UMRLabLiveSession::Shutdown(const FString& Reason)
 	PendingVoice.Reset();
 	DroppedSilence = 0;
 	LastAgentEndMs = -1;
+	SoundCut = ESoundCut::None;
+	bSoundCutDone = false;
 	VoiceCut = EVoiceCut::None;
 	bVoiceHeld = false;
 	MuteFrom = MuteTo = 0;
