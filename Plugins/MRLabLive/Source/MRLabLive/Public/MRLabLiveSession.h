@@ -157,11 +157,8 @@ public:
 	void HoldVoice(bool bHold, bool bVisitorDone = true);
 	/** Loudness (RMS) of Frank's voice Seconds after the sample heard now, over Window seconds (0 where none waits). */
 	float VoiceLevelAhead(float Seconds, float Window) const;
-	/** Pitch of the visitor's voice (9E): one frame per 10 ms of their audio analysed in this component's latest tick
-	 * (x: Hz, 0 where unvoiced; y: loudness, RMS). The microphone or test input; in replays the recorded input. */
-	const TArray<FVector2f>& VisitorPitchFrames() const { return PitchFrames; }
-	/** Counts the held listening sounds that started playing (D128): each gets a nod (9E). */
-	int32 HeldSoundsPlayed() const { return HeldSounds; }
+	/** When the speech recognition last ended a sentence of the visitor (a full stop or an exclamation mark). */
+	double VisitorSentenceEnd() const { return SentenceEndAt; }
 	/** Seconds of Frank's voice waiting because of HoldVoice. */
 	float VoiceHeld() const { return bVoiceHeld ? PendingVoice.Num() / 24000.f : 0.f; }
 	/** Seconds until the end of his newest words is heard (their text runs ahead of his voice), -1 if unknown. */
@@ -276,8 +273,9 @@ private:
 	bool bPauseLengthened = true; // the current pause already took its part of the reserve (true until voice comes)
 	int64 LastVoicedSample = -1;  // voice sample just after the newest 10 ms with voice queued into the wave
 	int32 LastAgentEndMs = -1; // end_ms of Frank's newest transcript fragment
-	// Listening sounds ("Mm-hmm") are silenced, he nods instead (owner, D170). The text comes 0.1 to 0.3 s before the sound.
-	enum class ESoundCut : uint8 { None, Waiting, Cutting };
+	// Listening sounds ("Mm-hmm") are silenced (owner, D170). The text comes 0.1 to 0.3 s before the sound. Fading: the
+	// sound is over, its soft end is silenced too, down to the stream's silence (D171).
+	enum class ESoundCut : uint8 { None, Waiting, Cutting, Fading };
 	ESoundCut SoundCut = ESoundCut::None;
 	int32 SoundCutFrames = 0;      // 10 ms frames since the text (Waiting) or since the sound started (Cutting)
 	int32 SoundCutQuiet = 0;       // frames without voice in a row within the sound
@@ -303,6 +301,7 @@ private:
 	FString AgentText;
 	bool bLastSpeakerUser = false;
 	double LastUserDelta = 0.0; // time of the latest user transcript fragment
+	double SentenceEndAt = 0.0; // ... and of the latest one that ended a sentence
 
 	// Frank's eyes: views from the camera service (UDP, port in Saved/VisionPort.txt) while the session runs, added to
 	// the session only while the visitor speaks.
@@ -336,16 +335,7 @@ private:
 	// Replay (ReplayFolder): received messages with their time since session start.
 	TArray<TPair<double, FString>> ReplayEvents;
 	TArray<TPair<double, float>> ReplayLevels; // recorded visitor audio: time, RMS
-	TArray<TArray<int16>> ReplayVisitorPcm;     // ... and the audio itself, for its pitch (9E)
 	int32 ReplayLevelNext = 0;
-	// Pitch of the visitor's voice (9E): their audio at 8 kHz, analysed every 10 ms over 40 ms (YIN).
-	void AnalyseVisitor(const int16* Pcm, int32 Num);
-	TArray<float> PitchBuffer;  // 8 kHz, from PitchRead on still to analyse
-	int32 PitchRead = 0;
-	float PitchCarry[3] = {};   // 24 kHz samples not yet averaged into one 8 kHz sample
-	int32 PitchCarryCount = 0;
-	TArray<FVector2f> PitchFrames;
-	int32 HeldSounds = 0;
 	int32 ReplayNext = 0;
 	double ReplayStart = 0.0;
 	bool bReplaying = false;

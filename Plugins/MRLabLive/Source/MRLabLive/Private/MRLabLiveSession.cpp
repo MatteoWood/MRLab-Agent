@@ -78,11 +78,41 @@ namespace
 	constexpr int32 HeldShortSamples = LiveSampleRate;
 
 	// A listening sound at the start of his utterance ("Mm-hmm", "Mhm", "Uh-huh"; not "Hmm", which starts answers): it is
-	// silenced and he nods instead (owner, D170). It begins within ListeningWaitFrames of its text, ends with
+	// silenced (owner, D170). It begins within ListeningWaitFrames of its text, ends with
 	// ListeningQuietFrames without voice and lasts at most ListeningMaxFrames (10 ms each; recordings: 0.27 to 0.37 s).
 	constexpr int32 ListeningWaitFrames = 100;
 	constexpr int32 ListeningQuietFrames = 6;
 	constexpr int32 ListeningMaxFrames = 70;
+	// A sound that is left out goes with its soft edges, down to the stream's silence, at most EdgeFrames (D171: only its
+	// loud part was silenced, the rest was heard as short blips before his answer).
+	constexpr float EdgeRms = 0.0005f;
+	constexpr int32 EdgeFrames = 40;
+	// Does Delta end the sentence in Before? The full stop comes with the visitor's next word (". So"), so it counts only
+	// right after the last one; not after a filler ("Um. making"), not for "...", at least three words.
+	bool EndsSentence(const FString& Before, const FString& Delta, double SinceLast)
+	{
+		const FString D = Delta.TrimStartAndEnd();
+		const bool bMark = !D.Contains(TEXT("..")) && (D.StartsWith(TEXT(".")) || D.StartsWith(TEXT("!")) || D.EndsWith(TEXT(".")) || D.EndsWith(TEXT("!")));
+		if (!bMark || SinceLast > 1.2)
+		{
+			return false;
+		}
+		const bool bOwnWord = FChar::IsAlpha(D[0]); // " reality.": the last word is in Delta
+		FString Sentence = (bOwnWord ? Before + Delta : Before).Replace(TEXT("..."), TEXT(" ")); // (a hesitation)
+		while (Sentence.Len() > 0 && !FChar::IsAlpha(Sentence[Sentence.Len() - 1]))
+		{
+			Sentence.LeftChopInline(1);
+		}
+		int32 From = Sentence.Len() - 1;
+		while (From >= 0 && Sentence[From] != TEXT('.') && Sentence[From] != TEXT('!') && Sentence[From] != TEXT('?'))
+		{
+			--From;
+		}
+		TArray<FString> Words;
+		Sentence.Mid(From + 1).ParseIntoArrayWS(Words);
+		static const TArray<FString> Fillers = { TEXT("um"), TEXT("uh"), TEXT("so"), TEXT("and"), TEXT("but"), TEXT("like"), TEXT("mean") };
+		return Words.Num() >= 3 && !Fillers.Contains(Words.Last().ToLower());
+	}
 	bool IsListeningSound(const FString& Text)
 	{
 		FString Letters;
@@ -814,7 +844,7 @@ void UMRLabLiveSession::HandleMessage(const FString& Message)
 			bSoundCutDone = true;
 			SoundCut = ESoundCut::Waiting;
 			SoundCutFrames = 0;
-			UE_LOG(LogMRLabLive, Log, TEXT("Listening sound \"%s\" left out, he nods"), *AgentText.TrimStartAndEnd());
+			UE_LOG(LogMRLabLive, Log, TEXT("Listening sound \"%s\" left out"), *AgentText.TrimStartAndEnd());
 		}
 	}
 	else if (Type == TEXT("session.started"))
@@ -1005,23 +1035,49 @@ void UMRLabLiveSession::QueueVoice(const int16* Samples, int32 NumSamples)
 	// A listening sound is silenced in place (D170): the voice clock and the lip sync stay in time.
 	for (int32 Frame = From; SoundCut != ESoundCut::None && Frame + SilenceFrame <= PendingVoice.Num(); Frame += SilenceFrame)
 	{
-		const bool bVoice = PcmRms(PendingVoice.GetData() + Frame, SilenceFrame) >= HeldVoiceRms;
+		int16* Samples10 = PendingVoice.GetData() + Frame;
+		const float Rms = PcmRms(Samples10, SilenceFrame);
+		const bool bVoice = Rms >= HeldVoiceRms;
 		++SoundCutFrames;
-		if (SoundCut == ESoundCut::Waiting && bVoice)
+		if (SoundCut == ESoundCut::Waiting)
 		{
-			SoundCut = ESoundCut::Cutting;
-			SoundCutFrames = 1;
-			SoundCutQuiet = 0;
-			++HeldSounds; // the nod
+			if (bVoice)
+			{
+				SoundCut = ESoundCut::Cutting;
+				SoundCutFrames = 1;
+				SoundCutQuiet = 0;
+			}
+			else if (SoundCutFrames > ListeningWaitFrames)
+			{
+				SoundCut = ESoundCut::None;
+				break;
+			}
 		}
-		SoundCutQuiet = bVoice ? 0 : SoundCutQuiet + 1;
-		if (SoundCut == ESoundCut::Waiting ? SoundCutFrames > ListeningWaitFrames
-			: SoundCutQuiet >= ListeningQuietFrames || SoundCutFrames > ListeningMaxFrames)
+		else if (SoundCut == ESoundCut::Cutting)
 		{
-			SoundCut = ESoundCut::None;
-			break;
+			SoundCutQuiet = bVoice ? 0 : SoundCutQuiet + 1;
+			if (SoundCutQuiet >= ListeningQuietFrames || SoundCutFrames > ListeningMaxFrames)
+			{
+				SoundCut = ESoundCut::Fading;
+				SoundCutFrames = 0;
+				SoundCutQuiet = 0;
+			}
 		}
-		FMemory::Memzero(PendingVoice.GetData() + Frame, SilenceFrame * sizeof(int16));
+		else
+		{
+			SoundCutQuiet = Rms < EdgeRms ? SoundCutQuiet + 1 : 0;
+			if (bVoice || SoundCutQuiet >= 2 || SoundCutFrames > EdgeFrames)
+			{
+				// His next word, or silence: from here on he is heard again, faded in over 10 ms.
+				for (int32 Index = 0; Index < SilenceFrame; ++Index)
+				{
+					Samples10[Index] = int16(Samples10[Index] * (float(Index) / SilenceFrame));
+				}
+				SoundCut = ESoundCut::None;
+				break;
+			}
+		}
+		FMemory::Memzero(Samples10, SilenceFrame * sizeof(int16));
 	}
 }
 
@@ -1321,83 +1377,6 @@ bool UMRLabLiveSession::WordEnds(const int16* Frame, int32 Num)
 	return CutQuietFrames >= WordEndQuietFrames;
 }
 
-void UMRLabLiveSession::AnalyseVisitor(const int16* Pcm, int32 Num)
-{
-	// 24 kHz to 8 kHz by averaging three samples (enough for a voice's pitch, 60 to 400 Hz).
-	for (int32 Index = 0; Index < Num; ++Index)
-	{
-		PitchCarry[PitchCarryCount++] = Pcm[Index] / 32768.f;
-		if (PitchCarryCount == 3)
-		{
-			PitchBuffer.Add((PitchCarry[0] + PitchCarry[1] + PitchCarry[2]) / 3.f);
-			PitchCarryCount = 0;
-		}
-	}
-	// YIN (de Cheveigne and Kawahara 2002) on 40 ms windows every 10 ms.
-	constexpr int32 Window = 320, Hop = 80, TauMin = 20, TauMax = 134, Span = Window - TauMax;
-	constexpr float Threshold = 0.15f, MinRms = 0.005f;
-	float Diff[TauMax + 1];
-	while (PitchRead + Window <= PitchBuffer.Num())
-	{
-		const float* X = PitchBuffer.GetData() + PitchRead;
-		double Energy = 0.0;
-		for (int32 J = Window - Hop; J < Window; ++J)
-		{
-			Energy += X[J] * X[J];
-		}
-		const float Rms = float(FMath::Sqrt(Energy / Hop));
-		float Hz = 0.f;
-		if (Rms >= MinRms)
-		{
-			Diff[0] = 1.f;
-			double Running = 0.0;
-			int32 Best = -1;
-			for (int32 Tau = 1; Tau <= TauMax; ++Tau)
-			{
-				double D = 0.0;
-				for (int32 J = 0; J < Span; ++J)
-				{
-					const float E = X[J] - X[J + Tau];
-					D += E * E;
-				}
-				Running += D;
-				Diff[Tau] = Running > 0.0 ? float(D * Tau / Running) : 1.f;
-			}
-			for (int32 Tau = TauMin; Tau <= TauMax; ++Tau)
-			{
-				if (Diff[Tau] < Threshold)
-				{
-					while (Tau + 1 <= TauMax && Diff[Tau + 1] < Diff[Tau])
-					{
-						++Tau;
-					}
-					Best = Tau;
-					break;
-				}
-			}
-			if (Best > 0)
-			{
-				// Parabolic interpolation around the minimum.
-				float Shift = 0.f;
-				if (Best > 1 && Best < TauMax)
-				{
-					const float A = Diff[Best - 1], B = Diff[Best], C = Diff[Best + 1];
-					const float Den = A - 2.f * B + C;
-					Shift = FMath::Abs(Den) > 1e-6f ? FMath::Clamp(0.5f * (A - C) / Den, -1.f, 1.f) : 0.f;
-				}
-				Hz = 8000.f / (Best + Shift);
-			}
-		}
-		PitchFrames.Emplace(Hz, Rms);
-		PitchRead += Hop;
-	}
-	if (PitchRead > 8000)
-	{
-		PitchBuffer.RemoveAt(0, PitchRead, EAllowShrinking::No);
-		PitchRead = 0;
-	}
-}
-
 void UMRLabLiveSession::HoldVoice(bool bHold, bool bVisitorDone)
 {
 	if (bHold == bVoiceHeld)
@@ -1431,40 +1410,39 @@ void UMRLabLiveSession::HoldVoice(bool bHold, bool bVisitorDone)
 	{
 		LastShort = Sounds[Index].Value - Sounds[Index].Key <= HeldShortSamples ? Index : LastShort;
 	}
-	// The visitor only pauses (they have not finished) and short sounds are all he has ("Hmm.", "Yeah."): none plays, he
-	// nods instead (owner, D170). A longer piece is an answer: it plays, with the last short sound before it.
-	const bool bOnlyShort = Sounds.Num() > 0 && !Sounds.ContainsByPredicate([](const TPair<int32, int32>& S) { return S.Value - S.Key > HeldShortSamples; });
+	// The visitor only pauses (they have not finished) and short sounds are all he has ("Hmm.", "Yeah."): none plays
+	// (owner, D170). A longer piece is an answer: it plays, with the last short sound before it.
+	// A sound that has not ended yet can be the start of an answer: it plays too.
+	const bool bOnlyShort = Sounds.Num() > 0 && Sounds.Last().Value + HeldGapSamples <= PendingVoice.Num()
+		&& !Sounds.ContainsByPredicate([](const TPair<int32, int32>& S) { return S.Value - S.Key > HeldShortSamples; });
 	if (!bVisitorDone && bOnlyShort)
 	{
-		for (const TPair<int32, int32>& S : Sounds)
-		{
-			FMemory::Memzero(PendingVoice.GetData() + S.Key, (S.Value - S.Key) * sizeof(int16));
-		}
-		++HeldSounds;
-		UE_LOG(LogMRLabLive, Log, TEXT("The visitor only pauses: %d short sounds left out, he nods"), Sounds.Num());
+		FMemory::Memzero(PendingVoice.GetData(), PendingVoice.Num() * sizeof(int16)); // (their soft edges too)
+		UE_LOG(LogMRLabLive, Log, TEXT("The visitor only pauses: %d short sounds left out"), Sounds.Num());
 		return;
 	}
 	int32 Dropped = 0;
 	int32 DroppedSamples = 0;
-	// The first sound that will play is a short one (a listening sound): it gets a nod (9E).
-	for (int32 Index = 0; Index < Sounds.Num(); ++Index)
-	{
-		const bool bShort = Sounds[Index].Value - Sounds[Index].Key <= HeldShortSamples;
-		if (bShort && Index < LastShort)
-		{
-			continue; // left out below
-		}
-		HeldSounds += bShort ? 1 : 0;
-		break;
-	}
 	for (int32 Index = LastShort - 1; Index >= 0; --Index)
 	{
-		const int32 Start = Sounds[Index].Key;
-		const int32 Count = Sounds[Index].Value - Start;
-		if (Count > HeldShortSamples)
+		int32 Start = Sounds[Index].Key;
+		int32 End = Sounds[Index].Value;
+		if (End - Start > HeldShortSamples)
 		{
 			continue;
 		}
+		// With its soft edges, up to the neighbouring sounds.
+		const int32 First = FMath::Max(Index > 0 ? Sounds[Index - 1].Value : 0, Start - EdgeFrames * SilenceFrame);
+		const int32 Last = FMath::Min(Sounds[Index + 1].Key, End + EdgeFrames * SilenceFrame);
+		while (Start - SilenceFrame >= First && PcmRms(PendingVoice.GetData() + Start - SilenceFrame, SilenceFrame) >= EdgeRms)
+		{
+			Start -= SilenceFrame;
+		}
+		while (End + SilenceFrame <= Last && PcmRms(PendingVoice.GetData() + End, SilenceFrame) >= EdgeRms)
+		{
+			End += SilenceFrame;
+		}
+		const int32 Count = End - Start;
 		PendingVoice.RemoveAt(Start, Count);
 		// The voice clock of his current utterance (AgentFragmentSample) moves with what is taken out before it.
 		const int64 AnchorIndex = AgentAnchorSample - VoiceQueued;
@@ -1602,6 +1580,10 @@ void UMRLabLiveSession::AddTranscript(bool bUser, const FString& Delta)
 		}
 		Text.Reset();
 		bLastSpeakerUser = bUser;
+	}
+	if (bUser && EndsSentence(Text, Delta, FPlatformTime::Seconds() - LastUserDelta))
+	{
+		SentenceEndAt = FPlatformTime::Seconds();
 	}
 	Text += Delta;
 	if (bUser)
@@ -1788,7 +1770,6 @@ void UMRLabLiveSession::StartReplay()
 	}
 	ReplayEvents.Reset();
 	ReplayLevels.Reset();
-	ReplayVisitorPcm.Reset();
 	for (const FString& Line : Lines)
 	{
 		TSharedPtr<FJsonObject> Entry;
@@ -1799,14 +1780,13 @@ void UMRLabLiveSession::StartReplay()
 		const TSharedPtr<FJsonObject> Message = Entry->GetObjectField(TEXT("m"));
 		if (Entry->GetStringField(TEXT("d")) != TEXT("in"))
 		{
-			// The visitor audio that was sent: its loudness (VisitorLevel) and its pitch (9E) are replayed, not sent.
+			// The visitor audio that was sent: its loudness (VisitorLevel) is replayed, not sent.
 			if (Message->GetStringField(TEXT("type")) == TEXT("session.input_audio.append"))
 			{
 				TArray<uint8> Bytes;
 				FBase64::Decode(Message->GetStringField(TEXT("audio")), Bytes);
 				const int16* Samples = reinterpret_cast<const int16*>(Bytes.GetData());
 				ReplayLevels.Emplace(Entry->GetNumberField(TEXT("t")), PcmRms(Samples, Bytes.Num() / 2));
-				ReplayVisitorPcm.Emplace(Samples, Bytes.Num() / 2);
 			}
 			continue;
 		}
@@ -1894,7 +1874,6 @@ void UMRLabLiveSession::TickComponent(float DeltaTime, ELevelTick TickType, FAct
 	{
 		return;
 	}
-	PitchFrames.Reset();
 	if (bReplaying)
 	{
 		const double Elapsed = FPlatformTime::Seconds() - ReplayStart;
@@ -1904,8 +1883,6 @@ void UMRLabLiveSession::TickComponent(float DeltaTime, ELevelTick TickType, FAct
 		}
 		while (ReplayLevelNext < ReplayLevels.Num() && ReplayLevels[ReplayLevelNext].Key <= Elapsed)
 		{
-			const TArray<int16>& Visitor = ReplayVisitorPcm[ReplayLevelNext];
-			AnalyseVisitor(Visitor.GetData(), Visitor.Num());
 			VisitorLevel = ReplayLevels[ReplayLevelNext++].Value;
 		}
 		ReleaseVoice();
@@ -1948,7 +1925,6 @@ void UMRLabLiveSession::TickComponent(float DeltaTime, ELevelTick TickType, FAct
 	if (Pcm.Num() > 0)
 	{
 		VisitorLevel = PcmRms(Pcm.GetData(), Pcm.Num());
-		AnalyseVisitor(Pcm.GetData(), Pcm.Num());
 		TSharedRef<FJsonObject> Event = MakeShared<FJsonObject>();
 		Event->SetStringField(TEXT("type"), TEXT("session.input_audio.append"));
 		Event->SetStringField(TEXT("audio"), FBase64::Encode(reinterpret_cast<const uint8*>(Pcm.GetData()), Pcm.Num() * sizeof(int16)));
@@ -1968,12 +1944,7 @@ void UMRLabLiveSession::Shutdown(const FString& Reason)
 	bReplaying = false;
 	ReplayEvents.Reset();
 	ReplayLevels.Reset();
-	ReplayVisitorPcm.Reset();
 	VisitorLevel = 0.f;
-	PitchBuffer.Reset();
-	PitchRead = 0;
-	PitchCarryCount = 0;
-	PitchFrames.Reset();
 	PendingVoice.Reset();
 	DroppedSilence = 0;
 	LastAgentEndMs = -1;

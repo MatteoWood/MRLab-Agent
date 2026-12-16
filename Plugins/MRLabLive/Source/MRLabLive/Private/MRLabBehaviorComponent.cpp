@@ -417,6 +417,12 @@ void UMRLabBehaviorComponent::HandleDecision(const FMRLabDecision& Decision)
 			VisitorDoneMs = Decision.StartMs;
 			bVisitorDone = bDone;
 		}
+		// They finished a sentence (not a question to him, which he answers): a nod, unless this comes too late.
+		const FMRLabAnswer* Point = Decision.Find(TEXT("point_made"));
+		if (Point && Point->Value >= Listening.Point && !(Asks && Asks->Value >= 0.5f) && Decision.Arrived - Decision.FragmentArrived < 1.0)
+		{
+			bPointMade = true;
+		}
 	}
 	if (Decision.bVisitor)
 	{
@@ -907,22 +913,22 @@ void UMRLabBehaviorComponent::UpdateEyes(float DeltaTime, float Speaking)
 	const FVector ToVisitor = Gaze.VisitorPoint(In) - In.FrankFeet;
 	const float VisitorYaw = FMath::FindDeltaAngleDegrees(In.FrankForward.Rotation().Yaw, ToVisitor.Rotation().Yaw);
 	Posture.Update(DeltaTime, Turns.State, VisitorYaw, FMath::Max(0.f, BaseValence - Valence));
-	// Listening nods (9E): cues only while the visitor speaks to Frank and his voice is not heard; none while he shows
-	// skepticism or annoyance; slower and smaller while he shows concern. A held listening sound gets one as it plays.
+	// Listening nods (9E, D171): when the visitor has finished a sentence (Decisions, or a full stop in their transcript), while his voice is not heard; none while he
+	// shows skepticism or annoyance; slower and smaller while he shows concern.
 	static const FName Skeptical(TEXT("skeptical")), Annoyed(TEXT("annoyed")), Concerned(TEXT("concerned"));
 	const auto ShownOf = [this](FName Name) { const FCategory* C = FindCategory(Name); return C ? C->Shown : 0.f; };
-	const bool bVeto = ShownOf(Skeptical) > 0.2f || ShownOf(Annoyed) > 0.2f;
-	const bool bConcerned = ShownOf(Concerned) > 0.2f;
-	const bool bCue = Turns.State == EMRLabTurn::Listening && !Turns.bFrankVoice && !bVeto;
-	const bool bNodOk = !Turns.bFrankVoice && Turns.State != EMRLabTurn::Outside;
-	static const TArray<FVector2f> NoFrames;
-	if (Live && Live->HeldSoundsPlayed() != LastHeldSounds)
+	if (Live && Live->VisitorSentenceEnd() > LastSentenceEnd)
 	{
-		LastHeldSounds = Live->HeldSoundsPlayed();
-		Listening.NodAt(Now + 0.12); // as the sound starts playing (after the lip sync delay)
+		LastSentenceEnd = Live->VisitorSentenceEnd();
+		bPointMade = true;
 	}
-	Listening.Update(Now, Live ? Live->VisitorPitchFrames() : NoFrames, Turns.bVisitorVoice, bCue, bNodOk,
-		float(Now - Turns.VisitorTurnStart), bConcerned);
+	if (bPointMade && !Turns.bFrankVoice && (Turns.State == EMRLabTurn::Listening || Turns.State == EMRLabTurn::VisitorYielding)
+		&& Now - Turns.VisitorTurnStart >= Listening.MinSpeech && ShownOf(Skeptical) <= 0.2f && ShownOf(Annoyed) <= 0.2f)
+	{
+		Listening.Nod(Now, ShownOf(Concerned) > 0.2f);
+	}
+	bPointMade = false;
+	Listening.Update(Now);
 	// He looks at the visitor while he nods to them (owner, D170).
 	if (Listening.Count != LastListeningNods)
 	{
@@ -1079,8 +1085,7 @@ void UMRLabBehaviorComponent::WriteTrace(float Speaking)
 	FString Line = FString::Printf(TEXT("{\"t\":%.3f,\"speaking\":%.3f,\"playhead\":%lld,\"waiting\":%.3f,\"held\":%.3f,\"valence\":%.3f,\"arousal\":%.3f,\"rapport\":%.3f,\"mood\":%d,"),
 		Now - TraceStart, Speaking, Live ? Live->VoicePlayhead() : 0LL, Live ? Live->VoiceWaiting() : 0.f, Live ? Live->VoiceHeld() : 0.f, Valence, Arousal, Rapport, CurrentMood);
 	Line += FString::Printf(TEXT("\"posture\":[%.2f,%.2f,%.2f],\"nod\":[%.2f,%d],"), Posture.ChestYaw, Posture.Lean, Posture.Lower, Nods.Pitch, Nods.Count);
-	Line += FString::Printf(TEXT("\"listen\":[%.2f,%d,%d,%.1f,%.1f],\"side\":%d,\"laughs\":%d,"), Listening.Pitch, Listening.Count, Listening.Cues,
-		Listening.LowHz, Listening.LastHz, 0, LaughCount);
+	Line += FString::Printf(TEXT("\"listen\":[%.2f,%d],\"laughs\":%d,"), Listening.Pitch, Listening.Count, LaughCount);
 	Line += FString::Printf(TEXT("\"turn\":\"%s\",\"vlevel\":%.4f,\"gaze\":\"%s\",\"tracked\":%d,\"vdist\":%.0f,\"vangle\":%.2f,\"eyes\":[[%.2f,%.2f],[%.2f,%.2f]],")
 		TEXT("\"curves\":[[%.3f,%.3f,%.3f,%.3f],[%.3f,%.3f,%.3f,%.3f]],\"shift\":[%.3f,%.1f],\"blink\":%.3f,\"mblink\":%.3f,\"bshown\":%.3f,\"head\":[%.1f,%.1f,%.1f],\"eyeerr\":[%.2f,%.2f],\"blinks\":[%d,%d,%d],\"shown\":{"),
 		MRLabTurnName(Turns.State), Live ? Live->VisitorLevel : 0.f, GazeKindName(Gaze.Kind), bTraceTracked ? 1 : 0, TraceVisitorDistance, TraceVisitorAngle,

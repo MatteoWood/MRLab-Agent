@@ -172,9 +172,8 @@ private:
 	FMRLabBlinks Blinks;
 	FMRLabPosture Posture;
 	FMRLabNods Nods;
-	// Listening (9E, D133): silent nods by Ward's rule, a smile back at laughter. Side talk was removed (owner: TODO).
+	// Listening (9E, D171): a silent nod when the visitor has finished a sentence, a smile back at laughter. Side talk was removed (owner: TODO).
 	FMRLabListening Listening;
-	int32 LastHeldSounds = 0;
 	FName LaughCategory;       // shown when the visitor's transcript marks laughter ...
 	float LaughValue = 0.3f;
 	float LaughCooldown = 10.f; // ... at most once in this many seconds
@@ -187,6 +186,8 @@ private:
 	double TurnDoneAt = 0.0;  // latest visitor decision saying their turn is done or asks Frank
 	bool bVisitorDone = false;     // the decision on the visitor's newest words says so
 	int32 VisitorDoneMs = -1;      // start_ms of those words (decisions can arrive out of order)
+	bool bPointMade = false;       // ... and that they finished a sentence: a nod at the next tick
+	double LastSentenceEnd = 0.0;  // ... or the speech recognition (VisitorSentenceEnd)
 	int32 LastListeningNods = 0;   // Listening.Count at the last tick
 	double TurnFinalAt = 0.0; // when the words Decisions marked as the end of Frank's turn were heard
 	TWeakObjectPtr<AActor> Ndc;

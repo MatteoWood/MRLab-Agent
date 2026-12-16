@@ -114,114 +114,33 @@ void FMRLabNods::Update(double Now, float DeltaTime, float Level, bool bHeard, f
 void FMRLabListening::Load(const TSharedPtr<FJsonObject>& Object)
 {
 	using namespace MRLabBodyLocal;
-	LowShare = Num(Object, TEXT("low_share"), LowShare);
-	LowSeconds = Num(Object, TEXT("low_seconds"), LowSeconds);
+	Point = Num(Object, TEXT("point"), Point);
 	MinSpeech = Num(Object, TEXT("min_speech"), MinSpeech);
-	Delay = Num(Object, TEXT("delay"), Delay);
 	MinGap = Num(Object, TEXT("min_gap"), MinGap);
-	PerMinute = Num(Object, TEXT("per_minute"), PerMinute);
-	MinVoiced = Num(Object, TEXT("min_voiced"), MinVoiced);
 	Degrees = Num(Object, TEXT("degrees"), Degrees);
 	Down = Num(Object, TEXT("down"), Down);
 	Up = Num(Object, TEXT("up"), Up);
-	DoubleChance = Num(Object, TEXT("double_chance"), DoubleChance);
-	DoubleAfter = Num(Object, TEXT("double_after"), DoubleAfter);
-	DoubleSize = Num(Object, TEXT("double_size"), DoubleSize);
 	ConcernSlow = Num(Object, TEXT("concern_slow"), ConcernSlow);
 	ConcernSize = Num(Object, TEXT("concern_size"), ConcernSize);
 }
 
-void FMRLabListening::Start(double At, bool bConcerned)
+void FMRLabListening::Nod(double Now, bool bConcerned)
 {
-	const float Slow = bConcerned ? ConcernSlow : 1.f;
-	const float Size = Degrees * (bConcerned ? ConcernSize : 1.f);
-	Active.Add({ At, Size, Down * Slow, Up * Slow });
-	if (FMath::FRand() < DoubleChance)
+	if (Now - Start < MinGap)
 	{
-		Active.Add({ At + DoubleAfter * Slow, Size * DoubleSize, Down * Slow, Up * Slow });
+		return;
 	}
-	Starts.Add(At);
+	Start = Now;
+	Size = Degrees * (bConcerned ? ConcernSize : 1.f);
+	DownS = Down * (bConcerned ? ConcernSlow : 1.f);
+	UpS = Up * (bConcerned ? ConcernSlow : 1.f);
 	++Count;
 }
 
-void FMRLabListening::Update(double Now, const TArray<FVector2f>& Frames, bool bVisitorVoice, bool bCue, bool bNod, float TurnAge, bool bConcerned)
+void FMRLabListening::Update(double Now)
 {
-	constexpr int32 Ring = 3000; // 30 s of voiced frames
-	constexpr float Frame = 0.01f;
-	if (Now - LowAt >= 1.0 && Voiced.Num() * Frame >= MinVoiced)
-	{
-		LowAt = Now;
-		TArray<float> Sorted = Voiced;
-		Sorted.Sort();
-		LowHz = Sorted[FMath::Clamp(int32(LowShare * Sorted.Num()), 0, Sorted.Num() - 1)];
-	}
-	for (const FVector2f& F : Frames)
-	{
-		const bool bVoicedFrame = F.X > 0.f;
-		if (bVoicedFrame)
-		{
-			LastHz = F.X;
-			if (bVisitorVoice)
-			{
-				if (Voiced.Num() < Ring)
-				{
-					Voiced.Add(F.X);
-				}
-				else
-				{
-					Voiced[VoicedNext] = F.X;
-					VoicedNext = (VoicedNext + 1) % Ring;
-				}
-			}
-		}
-		// Low-pitch stretch: voiced frames below LowHz in a row; one other frame is bridged.
-		if (LowHz > 0.f && bVoicedFrame && F.X < LowHz)
-		{
-			++LowRun;
-			Bridge = 0;
-		}
-		else if (LowRun > 0 && Bridge < 1)
-		{
-			++Bridge;
-		}
-		else
-		{
-			LowRun = 0;
-			Bridge = 0;
-			bStretchUsed = false;
-		}
-		if (!bStretchUsed && LowRun * Frame >= LowSeconds - 1e-4f && bCue && TurnAge >= MinSpeech)
-		{
-			bStretchUsed = true;
-			++Cues;
-			Starts.RemoveAll([Now](double T) { return Now - T > 60.0; });
-			const double Last = Starts.Num() > 0 ? Starts.Last() : -1e9;
-			if (PendingAt < 0.0 && Now + Delay - Last >= MinGap && Starts.Num() < PerMinute)
-			{
-				PendingAt = Now + Delay;
-				bPendingForced = false;
-			}
-		}
-	}
-	if (PendingAt >= 0.0 && Now >= PendingAt)
-	{
-		if (bNod || bPendingForced)
-		{
-			Start(Now, bConcerned);
-		}
-		PendingAt = -1.0;
-		bPendingForced = false;
-	}
-	// Shape: eased down, eased back up; overlapping nods add.
-	Pitch = 0.f;
-	Active.RemoveAll([Now](const FNod& N) { return Now - N.Start > N.DownS + N.UpS; });
-	for (const FNod& N : Active)
-	{
-		const float T = float(Now - N.Start);
-		if (T >= 0.f)
-		{
-			const float X = T < N.DownS ? T / N.DownS : 1.f - (T - N.DownS) / N.UpS;
-			Pitch += N.Size * FMath::SmoothStep(0.f, 1.f, X);
-		}
-	}
+	// Eased down, eased back up.
+	const float T = float(FMath::Min(Now - Start, 100.0));
+	const float X = T < DownS ? T / DownS : 1.f - (T - DownS) / UpS;
+	Pitch = X > 0.f ? Size * FMath::SmoothStep(0.f, 1.f, X) : 0.f;
 }

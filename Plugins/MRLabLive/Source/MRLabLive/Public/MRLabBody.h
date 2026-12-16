@@ -35,55 +35,31 @@ private:
 	float LowerA = 0.f, LowerVA = 0.f, LowerV = 0.f;
 };
 
-/** Silent listening nods (Step 9E, D133), by Ward's rule on the visitor's pitch: a stretch of their voice in the lowest
- * quarter of their own pitch range, after enough of their turn, is answered by a nod a little later. */
+/** Silent listening nods: one when the visitor has finished a sentence (Decisions, point_made; owner, D171). */
 struct FMRLabListening
 {
 	// Settings ("listening" in Config/MRLabBehavior.json).
-	float LowShare = 0.26f;    // low pitch: below this share of the visitor's own voiced pitch (the last 30 s of it) ...
-	float LowSeconds = 0.11f;  // ... for at least this long (10 ms frames; a single unvoiced or higher frame is bridged)
-	float MinSpeech = 0.7f;    // only this long into their turn
-	float Delay = 0.7f;        // the nod comes this long after the cue
-	float MinGap = 2.5f;       // nods at least this far apart (start to start) ...
-	float PerMinute = 10.f;    // ... and at most this many in a minute
-	float MinVoiced = 2.f;     // seconds of their voiced speech before their pitch range counts
+	float Point = 0.6f;        // point_made at least this
+	float MinSpeech = 2.f;     // only this long into their turn (their words arrive about 1 s after they are said)
+	float MinGap = 6.f;        // nods at least this far apart (start to start)
 	float Degrees = 3.f;       // head target degrees down (the head turns about 70 % of it)
 	float Down = 0.2f;         // seconds down, then
 	float Up = 0.3f;           // seconds back up
-	float DoubleChance = 0.33f; // a second nod, this often ...
-	float DoubleAfter = 0.5f;  // ... starting this long after the first ...
-	float DoubleSize = 0.7f;   // ... this much smaller
 	float ConcernSlow = 1.7f;  // while he shows concern: this many times slower ...
 	float ConcernSize = 0.7f;  // ... and this much smaller
 
 	void Load(const TSharedPtr<FJsonObject>& Object);
-	/** Frames: the visitor's pitch frames of this tick (Hz, 0 unvoiced; RMS). bVisitorVoice: they are speaking (their
-	 * frames count for their pitch range); bCue: a cue may start a nod (listening, his voice not heard, no veto);
-	 * bNod: a due nod may still happen (his voice not heard); TurnAge: seconds into their turn. */
-	void Update(double Now, const TArray<FVector2f>& Frames, bool bVisitorVoice, bool bCue, bool bNod, float TurnAge, bool bConcerned);
-	/** A nod at this time (a held listening sound starts playing, D128). */
-	void NodAt(double At) { PendingAt = At; bPendingForced = true; }
+	/** Starts a nod unless the last one was less than MinGap ago. */
+	void Nod(double Now, bool bConcerned);
+	void Update(double Now);
 
 	// Output.
 	float Pitch = 0.f;   // head target degrees down now
 	int32 Count = 0;     // nods
-	int32 Cues = 0;      // cues found (also those that gave no nod)
-	float LowHz = 0.f;   // the visitor's low-pitch limit now
-	float LastHz = 0.f;  // their latest voiced pitch
 
 private:
-	struct FNod { double Start; float Size; float DownS; float UpS; };
-	void Start(double At, bool bConcerned);
-	TArray<float> Voiced;   // their recent voiced pitch (ring)
-	int32 VoicedNext = 0;
-	double LowAt = -1e9;    // when LowHz was last computed
-	int32 LowRun = 0;       // low frames in the current stretch
-	int32 Bridge = 0;       // frames bridged in it
-	bool bStretchUsed = false;
-	double PendingAt = -1.0;
-	bool bPendingForced = false;
-	TArray<double> Starts;  // nod starts (the last minute)
-	TArray<FNod> Active;
+	double Start = -1e9;
+	float Size = 0.f, DownS = 0.2f, UpS = 0.3f;
 };
 
 /** Small nods on the stressed syllables of his own voice: a loudness peak of the voice about to be heard starts a nod
