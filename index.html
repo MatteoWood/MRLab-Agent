@@ -1,0 +1,423 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Frank | Mixed Reality Lab, TU Wien</title>
+<meta name="description" content="Frank, a conversational MetaHuman on the curved LED wall of the Mixed Reality Lab at TU Wien.">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+
+<header class="top">
+  <div class="wrap">
+    <a href="https://www.tuwien.at/en/" aria-label="TU Wien Informatics"><img src="img/tu-informatics.svg" alt="TU Wien Informatics"></a>
+    <nav>
+      <a href="#system">System</a>
+      <a href="#behavior">Behavior</a>
+      <a href="#tracking">Tracking</a>
+      <a href="#technologies">Technologies</a>
+    </nav>
+    <span class="unit">Mixed Reality Lab</span>
+  </div>
+</header>
+
+<main>
+
+<div class="hero">
+  <div class="wrap">
+    <h1>Frank</h1>
+    <p class="lead">A conversational MetaHuman who lives behind the curved LED wall of the Mixed Reality Lab at TU Wien.</p>
+    <p class="meta"><span>Matteo Bosco</span><span>Mixed Reality Lab, TU Wien</span><span>2026</span></p>
+    <div class="frame">
+      <video autoplay muted loop playsinline poster="media/hero.jpg" aria-label="Frank standing in his room behind the wall, looking around">
+        <source src="media/hero.mp4" type="video/mp4">
+      </video>
+    </div>
+  </div>
+</div>
+
+<section id="system">
+  <div class="wrap">
+    <p class="num">01</p>
+    <h2>How it works</h2>
+    <div class="intro">
+      <p>Visitors stand in front of the wall and talk to Frank. Eight cameras on the ceiling track the visitor's head. The wall uses this position to show the room in correct 3D perspective, and Frank uses it to look at the visitor.</p>
+      <p>The rendering PC runs Unreal Engine, streams the conversation to OpenAI and animates Frank in real time.</p>
+    </div>
+    <div class="scroll-x">
+    <svg class="diagram diagram-wide" viewBox="0 0 1000 400" role="img" aria-label="System diagram with the tracking PC, rendering PC, OpenAI, knowledge base, LED wall, speakers and microphone">
+          <defs><marker id="tip" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path class="tip" d="M0,0 L10,5 L0,10 z"/></marker></defs>
+          <rect class="box ext" x="370" y="10" width="260" height="64" rx="4"/>
+          <text class="title" x="386" y="37">OpenAI gpt-live-1.1</text>
+          <text class="item" x="386" y="58">voice, transcript, Decisions</text>
+          <rect class="box ext" x="730" y="10" width="250" height="64" rx="4"/>
+          <text class="title" x="746" y="37">Lab knowledge base</text>
+          <text class="item" x="746" y="58">Markdown files on TU GitLab</text>
+
+          <rect class="box" x="20" y="110" width="250" height="280" rx="4"/>
+          <text class="title" x="36" y="140">Tracking PC</text>
+          <text class="item" x="36" y="172">8 ceiling cameras</text>
+          <text class="item" x="36" y="196">pose model on every picture</text>
+          <text class="item" x="36" y="220">3D head position</text>
+          <text class="item" x="36" y="296">frontal camera</text>
+          <text class="item" x="36" y="320">local vision model</text>
+          <text class="item" x="36" y="344">text description</text>
+
+          <rect class="box main" x="370" y="110" width="260" height="280" rx="4"/>
+          <text class="title" x="386" y="140">Rendering PC</text>
+          <text class="item" x="386" y="172">Unreal Engine 5.8</text>
+          <text class="item" x="386" y="196">nDisplay, one view per eye</text>
+          <text class="item" x="386" y="220">MRLabLive plugin</text>
+          <text class="item" x="386" y="244">conversation, lip sync,</text>
+          <text class="item" x="386" y="262">behavior</text>
+          <text class="item" x="386" y="292">Frank, a MetaHuman</text>
+
+          <rect class="box" x="730" y="110" width="250" height="90" rx="4"/>
+          <text class="title" x="746" y="146">Curved LED wall</text>
+          <text class="item" x="746" y="170">passive stereo 3D</text>
+          <rect class="box" x="730" y="215" width="250" height="70" rx="4"/>
+          <text class="title" x="746" y="246">Speakers</text>
+          <text class="item" x="746" y="268">Frank's voice</text>
+          <rect class="box" x="730" y="300" width="250" height="90" rx="4"/>
+          <text class="title" x="746" y="336">Microphone</text>
+          <text class="item" x="746" y="360">the visitor's voice</text>
+
+          <path class="arrow" d="M270,196 H366"/>
+          <text class="label" x="320" y="186" text-anchor="middle">head</text>
+          <path class="arrow" d="M270,320 H366"/>
+          <text class="label" x="320" y="310" text-anchor="middle">text</text>
+          <path class="arrow" d="M480,110 V78"/>
+          <path class="arrow" d="M520,74 V106"/>
+          <text class="label" x="540" y="97">voice and text</text>
+          <path class="arrow" d="M730,42 H680 V128 H634"/>
+          <text class="label" x="688" y="104" text-anchor="end">lab facts</text>
+          <path class="arrow" d="M630,160 H726"/>
+          <text class="label" x="680" y="150" text-anchor="middle">image</text>
+          <path class="arrow" d="M630,250 H726"/>
+          <text class="label" x="680" y="240" text-anchor="middle">voice</text>
+          <path class="arrow" d="M730,345 H634"/>
+          <text class="label" x="680" y="335" text-anchor="middle">voice</text>
+    </svg>
+    </div>
+  </div>
+</section>
+
+<section class="soft">
+  <div class="wrap">
+    <div class="row flip">
+      <div class="text">
+        <p class="num">02</p>
+        <h2>The wall as a window</h2>
+        <p>The curved LED wall is 5 m wide and 3 m high and shows stereo 3D, seen through passive polarized glasses. Unreal's nDisplay renders the picture for each eye from the tracked head, so the room behind the wall stays in place as the visitor moves.</p>
+        <p>The room is a copy of the real lab. The light on its walls and ceiling is baked into textures, and Frank is lit live.</p>
+        <ul class="tags"><li>2560 x 1536 pixels</li><li>Passive stereo 3D</li><li>nDisplay</li><li>Lumen</li></ul>
+      </div>
+      <div class="media">
+        <figure class="frame"><img src="media/room.jpg" alt="The virtual room behind the wall with Frank standing in it" loading="lazy"></figure>
+      </div>
+    </div>
+  </div>
+</section>
+
+<section>
+  <div class="wrap">
+    <div class="row">
+      <div class="text">
+        <p class="num">03</p>
+        <h2>Frank</h2>
+        <p>Frank is a MetaHuman, Epic's framework for realistic digital humans, shown at full detail down to each strand of hair. His persona is a 57-year-old technician who has spent his whole career at TU Wien. He now lives inside the wall and has a dry sense of humor.</p>
+        <ul class="tags"><li>MetaHuman</li><li>Strand hair</li><li>Full level of detail</li></ul>
+      </div>
+      <div class="media">
+        <figure class="frame"><img src="media/portrait.jpg" alt="Portrait of Frank" loading="lazy"></figure>
+      </div>
+    </div>
+  </div>
+</section>
+
+<section id="behavior" class="soft">
+  <div class="wrap">
+    <div class="row flip">
+      <div class="text">
+        <p class="num">04</p>
+        <h2>Conversation</h2>
+        <p>Frank listens and speaks through OpenAI's gpt-live-1.1, a speech-to-speech model that takes the visitor's voice and answers with his. A C++ plugin inside Unreal Engine streams both voices.</p>
+        <p>Facts about the lab come from a knowledge base on TU GitLab, which Frank loads each time he starts.</p>
+        <ul class="tags"><li>OpenAI gpt-live-1.1</li><li>C++ plugin</li><li>WebSocket</li><li>Knowledge base on GitLab</li></ul>
+      </div>
+      <div class="media">
+        <figure class="frame">
+          <video controls preload="metadata" playsinline poster="media/conversation.jpg">
+            <source src="media/conversation.mp4" type="video/mp4">
+            <track kind="subtitles" srclang="en" label="English" src="media/conversation.vtt" default>
+          </video>
+        </figure>
+      </div>
+    </div>
+  </div>
+</section>
+
+<section>
+  <div class="wrap">
+    <div class="row">
+      <div class="text">
+        <p class="num">05</p>
+        <h2>Lip sync</h2>
+        <p>His face follows his voice through Epic's real-time speech-to-face model, which comes with Unreal Engine 5.8. The model looks 80 ms ahead in his voice and sets 251 face controls, such as jaw, lips, tongue and cheeks.</p>
+        <p>It runs on the processor, so it stays in time however busy the graphics card is. Epic's model was chosen over NVIDIA Audio2Face after a side-by-side comparison.</p>
+        <ul class="tags"><li>Epic speech-to-face model</li><li>NNE with ONNX Runtime</li><li>251 face controls</li></ul>
+      </div>
+      <div class="media">
+        <figure class="frame">
+          <video controls preload="metadata" playsinline poster="media/lipsync.jpg">
+            <source src="media/lipsync.mp4" type="video/mp4">
+            <track kind="subtitles" srclang="en" label="English" src="media/lipsync.vtt" default>
+          </video>
+        </figure>
+      </div>
+    </div>
+  </div>
+</section>
+
+<section class="soft">
+  <div class="wrap">
+    <div class="row flip">
+      <div class="text">
+        <p class="num">06</p>
+        <h2>Facial expressions</h2>
+        <p>Decisions, a feature of OpenAI's Live API, answers a fixed set of questions about each new piece of the transcript. From these answers Frank reacts to what he hears, with concern at sad news or amusement at a joke.</p>
+        <p>The tone of his own words sets the mood of his lip sync, which shapes his brows and mouth while he talks.</p>
+        <ul class="tags"><li>Live API Decisions</li><li>Expression layer</li><li>Epic facial poses</li></ul>
+      </div>
+      <div class="media">
+        <figure class="frame">
+          <video controls preload="metadata" playsinline poster="media/reaction.jpg">
+            <source src="media/reaction.mp4" type="video/mp4">
+            <track kind="subtitles" srclang="en" label="English" src="media/reaction.vtt" default>
+          </video>
+        </figure>
+        <div class="faces">
+          <figure><img src="media/expr_neutral.jpg" alt="Neutral" loading="lazy"><figcaption>Neutral</figcaption></figure>
+          <figure><img src="media/expr_amused.jpg" alt="Amused" loading="lazy"><figcaption>Amused</figcaption></figure>
+          <figure><img src="media/expr_surprised.jpg" alt="Surprised" loading="lazy"><figcaption>Surprised</figcaption></figure>
+          <figure><img src="media/expr_concerned.jpg" alt="Concerned" loading="lazy"><figcaption>Concerned</figcaption></figure>
+          <figure><img src="media/expr_skeptical.jpg" alt="Skeptical" loading="lazy"><figcaption>Skeptical</figcaption></figure>
+          <figure><img src="media/expr_annoyed.jpg" alt="Annoyed" loading="lazy"><figcaption>Annoyed</figcaption></figure>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<section>
+  <div class="wrap">
+    <div class="row">
+      <div class="text">
+        <p class="num">07</p>
+        <h2>Eyes and gaze</h2>
+        <p>Frank looks at the visitor while they talk and follows them as they move. When nobody speaks to him, he looks around the room on his own and turns back with raised brows once the visitor speaks.</p>
+        <p>His eyes lead and his head follows more slowly. Each eye aims on its own, so both converge at the visitor's distance.</p>
+        <ul class="tags"><li>Tracked head position</li><li>Gaze by conversation state</li><li>Blinks</li></ul>
+      </div>
+      <div class="media">
+        <figure class="frame">
+          <video autoplay muted loop playsinline poster="media/gaze_follow.jpg" aria-label="Frank's eyes and head follow a visitor who walks from side to side">
+            <source src="media/gaze_follow.mp4" type="video/mp4">
+          </video>
+          <figcaption>The visitor walks from side to side. Frank keeps looking at them.</figcaption>
+        </figure>
+        <figure class="frame">
+          <video controls preload="metadata" playsinline poster="media/gaze_notice.jpg">
+            <source src="media/gaze_notice.mp4" type="video/mp4">
+            <track kind="subtitles" srclang="en" label="English" src="media/gaze_notice.vtt" default>
+          </video>
+          <figcaption>The visitor stands to the side. Frank looks around the room and turns to them when they speak.</figcaption>
+        </figure>
+      </div>
+    </div>
+  </div>
+</section>
+
+<section class="soft">
+  <div class="wrap">
+    <div class="row flip">
+      <div class="text">
+        <p class="num">08</p>
+        <h2>Turn-taking and interruptions</h2>
+        <p>Frank stays silent while the visitor speaks. When the visitor talks over him, his voice stops at the end of the current word. His brows rise, his head tilts back slightly, and he listens.</p>
+        <ul class="tags"><li>Microphone level</li><li>Voice buffer in the plugin</li></ul>
+      </div>
+      <div class="media">
+        <figure class="frame">
+          <video controls preload="metadata" playsinline poster="media/interruption.jpg">
+            <source src="media/interruption.mp4" type="video/mp4">
+            <track kind="subtitles" srclang="en" label="English" src="media/interruption.vtt" default>
+          </video>
+        </figure>
+      </div>
+    </div>
+  </div>
+</section>
+
+<section>
+  <div class="wrap">
+    <div class="row">
+      <div class="text">
+        <p class="num">09</p>
+        <h2>Listening</h2>
+        <p>While the visitor speaks, Frank keeps his eyes on them and leans in slightly. He nods when they have finished a sentence, and he smiles when they laugh.</p>
+        <p>The same fixed questions that drive his expressions also judge whether a sentence is complete.</p>
+        <ul class="tags"><li>Live API Decisions</li><li>Listening nods</li><li>Laughter in the transcript</li></ul>
+      </div>
+      <div class="media">
+        <figure class="frame">
+          <video controls preload="metadata" playsinline poster="media/listening.jpg">
+            <source src="media/listening.mp4" type="video/mp4">
+            <track kind="subtitles" srclang="en" label="English" src="media/listening.vtt" default>
+          </video>
+          <figcaption>Frank asks the visitor a question and listens to the answer. The blue marks show where he nods.</figcaption>
+        </figure>
+      </div>
+    </div>
+  </div>
+</section>
+
+<section class="soft">
+  <div class="wrap">
+    <div class="row flip">
+      <div class="text">
+        <p class="num">10</p>
+        <h2>Body and posture</h2>
+        <p>Frank stands in Epic's MetaHuman idle animation. A C++ animation node adds his posture on top of it. He turns his chest toward the visitor, leans in while he listens and nods slightly on stressed words.</p>
+        <ul class="tags"><li>MetaHuman idle</li><li>C++ animation node</li></ul>
+      </div>
+      <div class="media">
+        <figure class="frame tall">
+          <video controls preload="metadata" playsinline poster="media/body.jpg">
+            <source src="media/body.mp4" type="video/mp4">
+            <track kind="subtitles" srclang="en" label="English" src="media/body.vtt" default>
+          </video>
+        </figure>
+      </div>
+    </div>
+  </div>
+</section>
+
+<section>
+  <div class="wrap">
+    <div class="row">
+      <div class="text">
+        <p class="num">11</p>
+        <h2>Vision</h2>
+        <p>The camera above the wall gives Frank his sight. A vision model on the tracking PC describes the people in view in a few lines of text, with their clothes, pose, gestures and actions.</p>
+        <p>Only this text reaches Frank, and he answers questions about it as if he saw the visitor himself. The pictures never leave the tracking PC.</p>
+        <ul class="tags"><li>Luxonis OAK camera</li><li>Qwen3.5 4B</li><li>Ollama</li><li>Runs locally</li></ul>
+      </div>
+      <div class="media">
+        <figure class="frame">
+          <video controls preload="metadata" playsinline poster="media/vision.jpg">
+            <source src="media/vision.mp4" type="video/mp4">
+            <track kind="subtitles" srclang="en" label="English" src="media/vision.vtt" default>
+          </video>
+        </figure>
+      </div>
+    </div>
+  </div>
+</section>
+
+<section id="tracking" class="dark">
+  <div class="wrap">
+    <div class="row flip">
+      <div class="text">
+        <p class="num">12</p>
+        <h2>Tracking</h2>
+        <p>Eight cameras on the ceiling film the area in front of the wall. A pose model finds the face points of every person in each picture. The tracking PC intersects the cameras' lines of sight to get one 3D head position.</p>
+        <p>A checkerboard calibration measures where each camera hangs and how its lens bends the picture. The program, MRLab Hub, runs from a folder without installation.</p>
+        <ul class="tags"><li>8 x Luxonis OAK-D-W-PoE</li><li>YOLO11n-pose</li><li>ONNX Runtime</li><li>OpenCV</li><li>Qt for Python</li></ul>
+      </div>
+      <div class="media">
+        <figure class="frame">
+          <video autoplay muted loop playsinline poster="media/tracking_3d.jpg" aria-label="The hub's 3D view: the LED wall, the eight calibrated cameras and the tracked head with its trail">
+            <source src="media/tracking_3d.mp4" type="video/mp4">
+          </video>
+          <figcaption>The hub's 3D view of a recorded walk, with the wall, the eight cameras and the tracked head.</figcaption>
+        </figure>
+      </div>
+    </div>
+    <div class="scroll-x" style="margin-top:48px">
+<svg class="diagram" viewBox="0 0 1000 140" role="img" aria-label="Tracking steps from the cameras to Unreal">
+      <defs><marker id="tip2" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path class="tip" d="M0,0 L10,5 L0,10 z"/></marker></defs>
+      <g>
+        <rect class="box" x="0" y="15" width="176" height="110" rx="4"/>
+        <text class="title" x="14" y="48">Cameras</text>
+        <text class="item" x="14" y="76">8 cameras, 60 fps</text>
+        <text class="item" x="14" y="98">JPEG on the camera</text>
+        <rect class="box" x="206" y="15" width="176" height="110" rx="4"/>
+        <text class="title" x="220" y="48">Pose model</text>
+        <text class="item" x="220" y="76">face points of every</text>
+        <text class="item" x="220" y="98">person, per picture</text>
+        <rect class="box" x="412" y="15" width="176" height="110" rx="4"/>
+        <text class="title" x="426" y="48">Lines of sight</text>
+        <text class="item" x="426" y="76">from each camera's</text>
+        <text class="item" x="426" y="98">lens and position</text>
+        <rect class="box" x="618" y="15" width="176" height="110" rx="4"/>
+        <text class="title" x="632" y="48">Triangulation</text>
+        <text class="item" x="632" y="76">head = middle</text>
+        <text class="item" x="632" y="98">of the eyes</text>
+        <rect class="box" x="824" y="15" width="176" height="110" rx="4"/>
+        <text class="title" x="838" y="48">To Unreal</text>
+        <text class="item" x="838" y="76">steady while standing,</text>
+        <text class="item" x="838" y="98">sent as Live Link data</text>
+      </g>
+      <path class="arrow" style="marker-end:url(#tip2)" d="M176,70 H202"/>
+      <path class="arrow" style="marker-end:url(#tip2)" d="M382,70 H408"/>
+      <path class="arrow" style="marker-end:url(#tip2)" d="M588,70 H614"/>
+      <path class="arrow" style="marker-end:url(#tip2)" d="M794,70 H820"/>
+    </svg>
+    </div>
+  </div>
+</section>
+
+<section id="technologies">
+  <div class="wrap">
+    <h2>Technologies</h2>
+    <div class="tech">
+      <div><h3>Display</h3><ul><li>Curved LED wall, 5 x 3 m</li><li>Passive stereo 3D</li><li>nDisplay</li></ul></div>
+      <div><h3>Rendering</h3><ul><li>Unreal Engine 5.8</li><li>Lumen</li><li>Baked room lighting</li><li>NVIDIA RTX PRO 6000</li></ul></div>
+      <div><h3>Character</h3><ul><li>MetaHuman</li><li>Epic speech-to-face model</li><li>MetaHuman idle animation</li></ul></div>
+      <div><h3>Conversation</h3><ul><li>OpenAI gpt-live-1.1</li><li>Live API Decisions</li><li>Knowledge base on TU GitLab</li></ul></div>
+      <div><h3>Behavior</h3><ul><li>MRLabLive plugin (C++)</li><li>Gaze and turn-taking model</li><li>Face and posture animation nodes</li></ul></div>
+      <div><h3>Vision</h3><ul><li>Luxonis OAK camera</li><li>Qwen3.5 4B</li><li>Ollama</li></ul></div>
+      <div><h3>Tracking</h3><ul><li>8 x Luxonis OAK-D-W-PoE</li><li>YOLO11n-pose</li><li>ONNX Runtime with DirectML</li><li>OpenCV</li></ul></div>
+      <div><h3>Tracking PC</h3><ul><li>MRLab Hub</li><li>Qt for Python</li><li>NVIDIA RTX 5090</li></ul></div>
+    </div>
+  </div>
+</section>
+
+<section class="soft">
+  <div class="wrap">
+    <h2>Next</h2>
+    <ul class="next">
+      <li>Speaking gestures, taken from recordings of real conversations in Meta's Seamless Interaction dataset and transferred to Frank with Epic's markerless motion capture.</li>
+      <li>Movements on request, such as raising an arm when the visitor asks.</li>
+      <li>Walking.</li>
+    </ul>
+  </div>
+</section>
+
+</main>
+
+<footer>
+  <div class="wrap">
+    <div>
+      <p>Matteo Bosco, Mixed Reality Lab, TU Wien, 2026.</p>
+      <p><a href="https://github.com/MatteoWood/MRLab-Agent">Source code on GitHub</a></p>
+      <p>Unreal Engine and MetaHuman are trademarks or registered trademarks of Epic Games, Inc.</p>
+    </div>
+    <img src="img/tu-informatics.svg" alt="TU Wien Informatics">
+  </div>
+</footer>
+
+</body>
+</html>
