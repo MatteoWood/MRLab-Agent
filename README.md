@@ -78,7 +78,7 @@ As stated by the project owner (Matteo Bosco). Wording kept close to the origina
 | Moverse plugin, UE 5.8 build | `C:\Users\VR Group\Documents\Unreal Projects\Matteo\MoversePlugin_UE5.8_v1.0.zip` (lab PC). Prebuilt binaries match the UE 5.8 engine build ID. |
 | 5.7 lab project on the lab PC | `C:\Users\VR Group\Documents\Unreal Projects\Matteo\Frank Demo 5.7 (old)`. Its Moverse plugin is the one in the UE 5.7 engine. |
 | Knowledge base | https://gitlab.tuwien.ac.at/mixed-reality-labor/mrlab-agent-knowledge |
-| Presentation page (GitHub Pages) | Branch `gh-pages` of this repo (orphan branch, no LFS: Pages does not serve LFS files), local `C:\Users\bosco\Documents\MRLab-Agent-page`. Not pushed yet (2026-12-16): the owner approves first, then enables Pages once (Settings > Pages > `gh-pages`, root). Recording and cue scripts: `Saved/PageVideo/` (laptop, not in Git). |
+| Presentation page (GitHub Pages) | https://matteowood.github.io/MRLab-Agent/ (online since 2026-12-16). Branch `gh-pages` of this repo (orphan branch, no LFS: Pages does not serve LFS files), local `C:\Users\bosco\Documents\MRLab-Agent-page`. Every push to `gh-pages` publishes within about a minute. Recording and cue scripts: `Saved/PageVideo/` (laptop, not in Git). |
 | Earlier RAG prototype | `C:\Users\bosco\Desktop\VSCode Projects\realtime_rag` (`mrlab_rag.py`, `realtime_lab_chat.py`, `MRLab_knowledge/`, `requirements.txt`, `.env`). Not reviewed yet. |
 | 5.7 lab project, latest (2026-07-07) | `C:\Users\bosco\Desktop\Frank Demo.zip`. Source of the port in Step 2. Does not contain the Moverse plugin. |
 | 5.7 lab project, June snapshot (2026-06-16) | `C:\Users\bosco\Documents\Unreal Projects\mrlab-project-frank` (GitLab `matteo.bosco/mrlab-project-frank`). Older than the zip. |
@@ -731,6 +731,7 @@ Done:
 - Nods at sentence ends (D171): new Decisions question `point_made`, full stops in the transcript; pitch tracking removed. The wording was chosen on three answers of the owner (the first, stricter one found the right places asked alone, but stayed below 0.5 in a live session).
 - Listening clip filmed again from the same take. It was recorded before `point_made` existed: the question was asked afterwards about its words, with the same model and questions, and added to the replay. Page text of the Listening section updated. Also removed from the page at the owner's request: the measurement lines, the "simulated" notes.
 Verified: two live `gpt-live-1.1` sessions with the owner's recorded voice as the microphone (the second with the final wording; 128 Decisions in the first, none failed): nods after "more natural", "mixed reality", "Nice question", "very cool in a way", "very stimulating", "I really like"; 2 and 4 nods in 30 s each. Full-stop rule on all 19 recordings: 33 sentence ends, all real ones. In the clip: 2 nods, 100 % on the visitor while they speak; everything heard of his voice matches the stream, nothing before the answer; mouth against sound 0 ms. The other clips have no such blips.
+Page published (owner): https://matteowood.github.io/MRLab-Agent/, all 41 files online with the right size, videos and subtitles play.
 Not verified: on the wall, with the clip-on microphone.
 
 ### 2026-12-16 (Claude Code, laptop, owner speaking): Frank looks at the visitor more, nods instead of "mm-hmm"; videos filmed again
@@ -741,7 +742,7 @@ Done:
 Verified: replays (numbers in 4.10); 7 listening nods in the owner's 30 s answer, all with his eyes on the visitor, no sound of his in it; mouth against sound 0 to 20 ms in all 8 clips with sound; Frank at rest, nothing unsaved, API key back.
 Not verified: on the wall, with the clip-on microphone (`LAB_TESTS.md` section 4); short real answers such as "Yes." while Decisions wrongly say the visitor has not finished (they would be left out).
 Correction to the entry below: "10 by 6" panels is what the knowledge base says (`LED-Wall-System.md`: 10x6 tiles), so Frank repeats it correctly; the wall's 3D model has 20 x 12. Which one is right: owner.
-Left: the owner's look at the page, then push `gh-pages`.
+Published later that day (owner), see 3.3.
 
 ### 2026-12-16 (Claude Code, laptop, owner speaking): presentation page, videos redone with visual cues
 Owner's feedback on the page of 2026-12-14: in the gaze clip Frank hardly looks away before the visitor speaks; visual cues in the videos; a new recording for vision and listening; the body clip must show the whole body.
@@ -754,7 +755,7 @@ Done:
 - Captures from Play: the picture width must be a multiple of 64 px (800 px crashed the editor in MediaIOCore); the console command `fov` is for 4:3, the real horizontal field is wider by aspect / (4/3).
 Verified: mouth against sound 0 ms in the 5 newly filmed clips with sound; 30 fps; page in the browser at desktop and phone width, all 11 videos load; Frank at rest, nothing unsaved, API key back.
 Not verified: the page online; the vision clip with a real camera.
-Left: the owner's look at the page, then push `gh-pages` and enable Pages. Frank says the wall has "10 by 6" panels in the interruption clip (it has 20 x 12).
+Left: Frank says the wall has "10 by 6" panels in the interruption clip (it has 20 x 12).
 
 ### 2026-12-16 (Claude Code, laptop): why the lab key's Decisions fail (Q46)
 Done:
