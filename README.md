@@ -626,6 +626,7 @@ Process:
 | D76 | 2026-11-10 | All cameras run at 60 fps, as with Moverse; only the description text and the main person's point leave the tracking PC, as often as possible. Each camera in its own helper process with the pose model; pictures compressed to JPEG on the camera. | Owner (60 fps, what is sent), Claude (helpers, JPEG) |
 | D77 | 2026-11-10 | The pose model file is loaded declared as ONNX opset 21 instead of 22 (in memory), so DirectML runs it on the graphics card (49 ms on the processor fallback before, 2.8 ms on the laptop after). | Claude |
 | D78 | 2026-11-10 | Tracking made steadier after the owner saw noise, jumps and extra people: each face point triangulated on its own, head between the eyes with learned stand-ins; a new person needs 8 updates, 3 cameras at once and must be inside the area the cameras surround; jumps held back. | Owner (what), Claude (how, tested on the owner's recording) |
+| D172 | 2026-12-16 | No time limit on holding Frank's voice while the microphone is loud (proposed: speak after 3 s without new transcribed words). The hold of D126 stays as it is; it has always worked well. | Owner |
 | D171 | 2026-12-16 | Frank nods when it makes sense: once when the visitor has finished a sentence, not on the pitch of their voice (replaces D133's rule) and not for his left-out listening sounds (changes D170). Left-out sounds are removed without a trace (blips before his answer). | Owner; rule and values by Claude |
 | D170 | 2026-12-16 | Frank looked away too often while speaking, turned too slowly to a visitor who starts speaking, and said "mm-hmm" while looking away. Now: fewer and shorter looks away while he speaks, never two in a row; the turn about 20 % faster (not more: too fast is bad too); in the visitor's pauses he keeps looking at them; instead of listening sounds he only nods, looking at them (changes D128). | Owner; values and code by Claude |
 | D169 | 2026-12-14 | No speaking gestures for deadline 1 (2026-12-17). 9F and 9G move to deadline 2 (changes D155, D156) with the plan of 2026-12-14: speaking turns of men from Meta's Seamless Interaction dataset, solved onto the MetaHuman skeleton with Epic's markerless capture plugin, test on one 30 s turn first. Not now because processing and fine-tuning need time. | Owner |
@@ -723,6 +724,15 @@ Process:
 ## 8. Work log
 
 Newest first. One entry per work session: what was done, what was verified, what is left.
+
+### 2026-12-16 (Claude Code, laptop): Frank silent after one answer on the laptop; hold kept as it is
+Owner: Frank answered once on the laptop, then no more. Read from the logs and recordings only; no code, setting or asset changed.
+- Run of 16:59:32 (`MRLabProject58.log`): the model sent a second answer (about 15 s), but his voice was held (D126) until Play stopped: the microphone level stayed above `hold_level` for 19 s after the visitor's last words, with no new transcript. Microphone: Logitech G635 headset; Windows reported it gone 13 s after the run, followed by a USB error, and it had dropped out in a session at 14:53.
+- Lab recording of 2026-12-10 (Antlion clip-on microphone) against today's `hold_level`: longest hold about 4.5 s, while the owner spoke; nothing stuck.
+- Lab runs of 2026-12-12: the Windows default recording device was "DVS Receive 1-2 (Dante Virtual Soundcard)", level exactly 0 in both behaviour traces. Set the clip-on microphone as default before nDisplay Launch (`LAB_TESTS.md` section 1, step 6).
+- The plugin opens the microphone once at session start; if it disconnects, Frank hears nothing until the next start (seen in the 14:53 session).
+Decided (D172): no time limit on the hold.
+Not verified: whether the level froze or the headset sent noise (the run was not recorded); today's version in the lab.
 
 ### 2026-12-16 (Claude Code, laptop): nods at finished sentences, blips before his answer removed
 Owner on the listening clip: his voice glitches before he answers; he nods too often and at random.
