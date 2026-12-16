@@ -10,7 +10,9 @@ Bring: clip-on microphone, 3D glasses, phone (slow motion video), USB stick, che
 
 ## Visit 2026-12-15: check the fixes of 2026-12-11, then measure the frame rate
 What changed since 2026-12-10 (README section 8): the hub no longer stops sending for 50-70 ms every second; Frank keeps 0.4 s of his voice in reserve so the stream's short pauses do not break it; he stays silent from a quieter level of your voice (the clip-on microphone at its Windows level of 2026-12-10, about 60 %); the Record tracking data button turns red.
-1. Lab API key: done 2026-12-14 (owner gave it the laptop key's permissions). On 2026-12-10 every one of Frank's Decisions failed (`decision_failed`, 508 times) because the key lacked `api.responses.write`; the recording of step 5 shows whether they work now.
+1. Lab API key: not solved, the Decisions still failed on 2026-12-15 (README Q46). Command Prompt in the project folder:
+   `"C:\Program Files\Epic Games\UE_5.8\Engine\Binaries\ThirdParty\Python3\Win64\python.exe" Tools\test_openai_key.py`
+   It tests the key in `Saved\OpenAIKey.txt` in about 20 s and says whether Frank's Decisions work; send Claude the lines it prints (the key is not in them).
 2. Update both PCs: `update.bat` on the LED wall PC (section 1 below) and on the tracking PC (GUIDE.md section 1). Note both versions.
 3. Windows sound settings on the LED wall PC: the clip-on microphone at the same level as on 2026-12-10 (about 60 %). The new levels are set for that; if you change it, tell Claude the new value.
 4. Frame rate test: done remotely on 2026-12-12, skip it. The wall stays at about 56 fps (README D165). In the editor on the LED wall PC, Editor Preferences > General > Performance > "Use Less CPU when in Background" stays ticked (D164); without it the wall drops to about 33 fps.
