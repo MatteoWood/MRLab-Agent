@@ -78,6 +78,7 @@ As stated by the project owner (Matteo Bosco). Wording kept close to the origina
 | Moverse plugin, UE 5.8 build | `C:\Users\VR Group\Documents\Unreal Projects\Matteo\MoversePlugin_UE5.8_v1.0.zip` (lab PC). Prebuilt binaries match the UE 5.8 engine build ID. |
 | 5.7 lab project on the lab PC | `C:\Users\VR Group\Documents\Unreal Projects\Matteo\Frank Demo 5.7 (old)`. Its Moverse plugin is the one in the UE 5.7 engine. |
 | Knowledge base | https://gitlab.tuwien.ac.at/mixed-reality-labor/mrlab-agent-knowledge |
+| Presentation page (GitHub Pages) | Branch `gh-pages` of this repo (orphan branch, no LFS: Pages does not serve LFS files), local `C:\Users\bosco\Documents\MRLab-Agent-page`. Not pushed yet (2026-12-16): the owner approves first, then enables Pages once (Settings > Pages > `gh-pages`, root). Recording and cue scripts: `Saved/PageVideo/` (laptop, not in Git). |
 | Earlier RAG prototype | `C:\Users\bosco\Desktop\VSCode Projects\realtime_rag` (`mrlab_rag.py`, `realtime_lab_chat.py`, `MRLab_knowledge/`, `requirements.txt`, `.env`). Not reviewed yet. |
 | 5.7 lab project, latest (2026-07-07) | `C:\Users\bosco\Desktop\Frank Demo.zip`. Source of the port in Step 2. Does not contain the Moverse plugin. |
 | 5.7 lab project, June snapshot (2026-06-16) | `C:\Users\bosco\Documents\Unreal Projects\mrlab-project-frank` (GitLab `matteo.bosco/mrlab-project-frank`). Older than the zip. |
@@ -718,6 +719,19 @@ Process:
 ## 8. Work log
 
 Newest first. One entry per work session: what was done, what was verified, what is left.
+
+### 2026-12-16 (Claude Code, laptop, owner speaking): presentation page, videos redone with visual cues
+Owner's feedback on the page of 2026-12-14: in the gaze clip Frank hardly looks away before the visitor speaks; visual cues in the videos; a new recording for vision and listening; the body clip must show the whole body.
+Done:
+- Gaze: the visitor now stands 2.45 m to the side, 1 m from the wall, the camera at their eyes. The greeting of 2026-12-14 replayed seven times with 12 s of silence before each; the take used looks about 70 deg away for 4 s, starts turning 0.6 s after the first word and is on the visitor 1.5 s after it.
+- Body: whole body, 768 x 960, the visitor at the side (chest turns 9 deg). In the old clip Frank had not counted the question as speech (microphone level at the threshold), so he did not turn or lean; for the replay the recorded microphone is doubled.
+- Interruption filmed closer (the brows move only about 5 px in the picture). Side-to-side clip filmed again, one 12 s walk.
+- New live session (3.5 min, owner's voice): vision and listening. No webcam: the camera's text was written by hand in the vision model's format and sent to the plugin's port; the page and the clip say "simulated". Listening: Frank asks, the owner answers (second take), 5 listening nods.
+- Cues drawn into the pictures: labels, brackets on the part to watch, brows before and now (levelled to the eye line), a view from above with his measured gaze, the visitor's voice with the nods marked, the camera's text. Times from the behaviour traces, positions from his eye bones.
+- Captures from Play: the picture width must be a multiple of 64 px (800 px crashed the editor in MediaIOCore); the console command `fov` is for 4:3, the real horizontal field is wider by aspect / (4/3).
+Verified: mouth against sound 0 ms in the 5 newly filmed clips with sound; 30 fps; page in the browser at desktop and phone width, all 11 videos load; Frank at rest, nothing unsaved, API key back.
+Not verified: the page online; the vision clip with a real camera.
+Left: the owner's look at the page, then push `gh-pages` and enable Pages. Frank says the wall has "10 by 6" panels in the interruption clip (it has 20 x 12).
 
 ### 2026-12-16 (Claude Code, laptop): why the lab key's Decisions fail (Q46)
 Done:
