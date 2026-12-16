@@ -248,6 +248,9 @@ private:
 	FCriticalSection MicLock;
 	TArray<int16> MicPcm;
 
+	// Key M: Frank does not hear the visitor (silence is sent instead) until it is pressed again.
+	bool bMuted = false;
+
 	// Solver model asset, kept here so it is not garbage collected while the solver uses it.
 	UPROPERTY()
 	TObjectPtr<UObject> LipSyncModel;

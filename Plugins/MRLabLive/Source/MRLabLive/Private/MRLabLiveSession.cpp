@@ -8,8 +8,10 @@
 #include "AudioDefines.h"
 #include "Components/AudioComponent.h"
 #include "Dom/JsonObject.h"
+#include "GameFramework/PlayerController.h"
 #include "HAL/FileManager.h"
 #include "IPAddress.h"
+#include "InputCoreTypes.h"
 #include "Sockets.h"
 #include "SocketSubsystem.h"
 #include "Misc/Base64.h"
@@ -1870,6 +1872,12 @@ void UMRLabLiveSession::OnMicAudio(const float* Samples, int32 NumSamples)
 void UMRLabLiveSession::TickComponent(float DeltaTime, ELevelTick TickType, FActorComponentTickFunction* ThisTickFunction)
 {
 	Super::TickComponent(DeltaTime, TickType, ThisTickFunction);
+	const APlayerController* Player = GetWorld()->GetFirstPlayerController();
+	if (Player && Player->WasInputKeyJustPressed(EKeys::M))
+	{
+		bMuted = !bMuted;
+		UE_LOG(LogMRLabLive, Log, TEXT("%s"), bMuted ? TEXT("Muted: Frank does not hear the visitor (M to unmute)") : TEXT("Unmuted: Frank hears the visitor again"));
+	}
 	if (!bStarted)
 	{
 		return;
@@ -1924,6 +1932,10 @@ void UMRLabLiveSession::TickComponent(float DeltaTime, ELevelTick TickType, FAct
 	}
 	if (Pcm.Num() > 0)
 	{
+		if (bMuted)
+		{
+			FMemory::Memzero(Pcm.GetData(), Pcm.Num() * sizeof(int16));
+		}
 		VisitorLevel = PcmRms(Pcm.GetData(), Pcm.Num());
 		TSharedRef<FJsonObject> Event = MakeShared<FJsonObject>();
 		Event->SetStringField(TEXT("type"), TEXT("session.input_audio.append"));

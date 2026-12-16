@@ -75,6 +75,7 @@ Wear the clip-on microphone. Check, and note anything wrong with its time:
 - He looks at you while you talk (check from different places, through the 3D) and looks around otherwise.
 - Ask a question about the lab (from the knowledge base).
 - Vision: ask the colour of your shirt, how many fingers you hold up, your pose, what you hold in your hand. Note right or wrong and how long he took. Copy the hub's Log (Vision page).
+- Mute key (new 2026-12-16, D173): click the wall window once, press `M` and talk: he does not react. Press `M` again: he hears you. Nothing shows on the wall.
 - Stay silent 2 minutes, then talk again: he still answers.
 
 ## 6. A recording for Claude (microphone level, Q24)
